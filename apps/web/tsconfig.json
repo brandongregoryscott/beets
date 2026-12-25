@@ -1,0 +1,10 @@
+{
+    "extends": "@beets/typescript-config/web.json",
+    "compilerOptions": {
+        "paths": {
+            "@/*": ["./src/*"]
+        }
+    },
+    "include": ["**/*.ts", "**/*.tsx", "**/*.mts"],
+    "exclude": ["node_modules", "dist"]
+}

@@ -1,0 +1,48 @@
+{
+    "name": "@beets/common",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "sideEffects": false,
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        },
+        "./playback/*": {
+            "types": "./dist/playback/*.d.ts",
+            "import": "./dist/playback/*.js"
+        },
+        "./testing": {
+            "types": "./dist/testing/index.d.ts",
+            "import": "./dist/testing/index.js"
+        }
+    },
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "build": "tsc -p tsconfig.build.json",
+        "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
+        "test": "vitest run test/",
+        "test:watch": "vitest --watch test/",
+        "clean": "node -e \"require('node:fs').rmSync('dist', {recursive:true, force:true})\""
+    },
+    "dependencies": {
+        "lodash-es": "4.17.23"
+    },
+    "devDependencies": {
+        "@beets/eslint-config": "*",
+        "@beets/typescript-config": "*",
+        "@types/lodash-es": "4.17.12",
+        "eslint": "10.16.0",
+        "fishery": "2.4.0",
+        "typescript": "6.0.3",
+        "vitest": "5.0.5"
+    }
+}

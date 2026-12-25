@@ -1,0 +1,75 @@
+import type { Request, Response, NextFunction } from "express";
+import ipaddr from "ipaddr.js";
+import type { FeedbackPolicy } from "./feedback-policy.js";
+
+type Window = { remaining: number; resetAt: number };
+
+/** Per-client fixed window. */
+class FeedbackLimiter {
+    handle = (
+        request: Request,
+        response: Response,
+        next: NextFunction
+    ): void => {
+        const ip = request.ip ?? request.socket.remoteAddress;
+
+        if (ip == null || !ipaddr.isValid(ip)) {
+            response.status(400).json({ error: "invalid client address" });
+
+            return;
+        }
+
+        const key = ipaddr.process(ip).toString();
+        const now = this.now();
+        let window = this.#clients.get(key);
+
+        if (window == null || window.resetAt <= now) {
+            window = {
+                remaining: this.policy.maxRequests,
+                resetAt: now + this.policy.windowSeconds * 1000,
+            };
+            this.#clients.set(key, window);
+        }
+
+        if (this.#cleanup == null) {
+            this.#cleanup = setInterval(() => {
+                for (const [client, current] of this.#clients) {
+                    if (current.resetAt <= this.now()) {
+                        this.#clients.delete(client);
+                    }
+                }
+            }, 60_000);
+            this.#cleanup.unref();
+        }
+
+        if (window.remaining === 0) {
+            response.set(
+                "Retry-After",
+                String(Math.max(1, Math.ceil((window.resetAt - now) / 1000)))
+            );
+            response.status(429).json({ error: "too many requests" });
+
+            return;
+        }
+
+        window.remaining--;
+        next();
+    };
+
+    #cleanup: ReturnType<typeof setInterval> | undefined;
+
+    #clients = new Map<string, Window>();
+
+    constructor(
+        readonly policy: FeedbackPolicy,
+        readonly now = () => Date.now()
+    ) {}
+
+    stop(): void {
+        clearInterval(this.#cleanup);
+        this.#cleanup = undefined;
+        this.#clients.clear();
+    }
+}
+
+export { FeedbackLimiter };

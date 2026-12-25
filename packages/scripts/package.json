@@ -1,0 +1,52 @@
+{
+    "name": "@beets/scripts",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "bin": {
+        "beets": "./bin/run.js"
+    },
+    "oclif": {
+        "bin": "beets",
+        "commands": {
+            "strategy": "explicit",
+            "identifier": "commands",
+            "target": "./src/cli/commands.ts"
+        }
+    },
+    "scripts": {
+        "prep:samples": "node bin/run.js prep-samples",
+        "fix:mono": "node bin/run.js fix-mono",
+        "make:placeholder-kit": "node bin/run.js make-placeholder-kit",
+        "generate:songs": "node bin/run.js generate-songs",
+        "upload:samples": "node bin/run.js upload-samples",
+        "configure:station": "node bin/run.js configure-station",
+        "build": "tsc --noEmit",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
+        "test": "vitest run --project unit",
+        "test:integration": "vitest run --project integration",
+        "test:watch": "vitest --watch --project unit",
+        "content:export": "node bin/run.js export-content",
+        "content:import": "node bin/run.js import-content"
+    },
+    "dependencies": {
+        "@beets/common": "*",
+        "@oclif/core": "5.1.9",
+        "@tonaljs/tonal": "4.10.0",
+        "lodash-es": "4.17.23",
+        "pocketbase": "0.28.1",
+        "prettier": "3.9.10"
+    },
+    "devDependencies": {
+        "@beets/eslint-config": "*",
+        "@beets/typescript-config": "*",
+        "@types/lodash-es": "4.17.12",
+        "@types/node": "26.6.5",
+        "eslint": "10.16.0",
+        "fishery": "2.4.0",
+        "typescript": "6.0.3",
+        "vitest": "5.0.5"
+    }
+}

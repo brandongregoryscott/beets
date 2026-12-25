@@ -1,0 +1,117 @@
+{
+    "$schema": "https://turborepo.dev/schema.json",
+    "globalDependencies": [
+        ".prettierrc.json",
+        ".prettierignore",
+        "pocketbase/test/**",
+        "vitest.defaults.mts"
+    ],
+    "tasks": {
+        "build": {
+            "dependsOn": ["^build"],
+            "outputs": ["dist/**"]
+        },
+        "@beets/web#build": {
+            "dependsOn": ["^build"],
+            "env": ["VITE_API_URL"],
+            "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"],
+            "outputs": ["dist/**"]
+        },
+        "typecheck": {
+            "dependsOn": ["^build", "^typecheck"],
+            "outputs": []
+        },
+        "lint": {
+            "dependsOn": ["^build", "^lint"],
+            "outputs": []
+        },
+        "lint:fix": {
+            "cache": false
+        },
+        "test": {
+            "dependsOn": ["^build"],
+            "outputs": []
+        },
+        "test:integration": {
+            "dependsOn": ["build"],
+            "cache": false,
+            "passThroughEnv": ["POCKETBASE_BINARY", "FFMPEG_BIN"]
+        },
+        "dev": {
+            "cache": false,
+            "persistent": true,
+            "passThroughEnv": ["VITE_API_URL"],
+            "dependsOn": ["^build"]
+        },
+        "test:watch": {
+            "cache": false,
+            "persistent": true,
+            "passThroughEnv": ["FFMPEG_BIN"],
+            "dependsOn": ["^build"],
+            "with": ["@beets/common#dev"]
+        },
+        "@beets/web#test": {
+            "dependsOn": ["^build"],
+            "cache": false,
+            "passThroughEnv": ["FFMPEG_BIN"]
+        },
+        "clean": {
+            "cache": false
+        },
+        "@beets/common#test": {
+            "dependsOn": ["build"],
+            "outputs": []
+        },
+        "@beets/common#typecheck": {
+            "dependsOn": ["build", "^typecheck"],
+            "outputs": []
+        },
+        "@beets/common#lint": {
+            "dependsOn": ["build", "^lint"],
+            "outputs": []
+        },
+        "@beets/common#dev": {
+            "dependsOn": ["build"],
+            "cache": false,
+            "persistent": true
+        },
+        "@beets/web#dev": {
+            "dependsOn": ["^build"],
+            "with": ["@beets/common#dev"],
+            "cache": false,
+            "persistent": true
+        },
+        "@beets/common#test:watch": {
+            "dependsOn": ["build"],
+            "with": ["@beets/common#dev"],
+            "cache": false,
+            "persistent": true
+        },
+        "@beets/api#dev": {
+            "dependsOn": ["^build"],
+            "with": ["@beets/common#dev"],
+            "cache": false,
+            "persistent": true,
+            "passThroughEnv": [
+                "HOST",
+                "PORT",
+                "POCKETBASE_URL",
+                "POCKETBASE_SUPERUSER_EMAIL",
+                "POCKETBASE_SUPERUSER_PASSWORD",
+                "SONG_WRITE_TOKEN",
+                "TRUST_PROXY",
+                "FEEDBACK_MAX_REQUESTS",
+                "FEEDBACK_WINDOW_SECONDS"
+            ]
+        },
+        "@beets/scripts#build": {
+            "dependsOn": ["^build"],
+            "outputs": []
+        },
+        "@beets/scripts#test": {
+            "dependsOn": ["^build"],
+            "cache": false,
+            "passThroughEnv": ["FFMPEG_BIN"]
+        }
+    }
+}

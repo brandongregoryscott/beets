@@ -1,0 +1,271 @@
+import { expr, fromJSON, job, step, workflow } from "gagen";
+
+const checkout = step({ uses: "actions/checkout@v7.0.1" });
+const runnerEnvironment = expr("runner.environment");
+
+// The mounted work directory survives runner recreation and checkout cleanup.
+const configureNpmCache = (after: typeof checkout) =>
+    step.dependsOn(after)({
+        name: "Configure persistent npm cache",
+        if: runnerEnvironment.equals("self-hosted"),
+        run: 'echo "npm_config_cache=${RUNNER_TEMP%/*}/.npm" >> "$GITHUB_ENV"',
+    });
+
+const setupNode = (after: typeof checkout) =>
+    step.dependsOn(configureNpmCache(after))({
+        uses: "actions/setup-node@v7.1.0",
+        with: {
+            "node-version-file": ".nvmrc",
+            cache: runnerEnvironment
+                .equals("github-hosted")
+                .then("npm")
+                .else(""),
+            "package-manager-cache": false,
+        },
+    });
+
+const install = step.dependsOn(setupNode(checkout))({
+    name: "Install dependencies",
+    run: "npm ci --prefer-offline",
+});
+
+const checkoutHistory = step({
+    uses: "actions/checkout@v7.0.1",
+    with: { "fetch-depth": 0, filter: "blob:none" },
+});
+
+const selectWork = step.dependsOn(setupNode(checkoutHistory))({
+    id: "select",
+    name: "Select affected validation",
+    env: {
+        CI_BASE:
+            "${{ github.event.pull_request.base.sha || github.event.before }}",
+    },
+    run: "node .github/workflows/ci-plan.mts",
+    outputs: ["checks", "integration", "images"],
+});
+
+const plan = job("plan", {
+    name: "plan",
+    runsOn: "self-hosted",
+    timeoutMinutes: 15,
+    steps: [selectWork],
+    outputs: {
+        checks: selectWork.outputs.checks,
+        integration: selectWork.outputs.integration,
+        images: selectWork.outputs.images,
+    },
+});
+
+const hasChecks = plan.outputs.checks.notEquals("[]");
+const hasIntegration = plan.outputs.integration.notEquals("");
+const hasContainers = plan.outputs.images.notEquals("[]");
+
+const workflowCheck = job("workflow", {
+    name: "workflow",
+    runsOn: "self-hosted",
+    timeoutMinutes: 15,
+    steps: [
+        step.dependsOn(install)({
+            name: "Check workflow source and generation",
+            run: `npm run ci:typecheck
+npm run ci:lint
+npm run ci:check
+node --test .github/workflows/ci-plan.test.mts
+npm exec prettier -- --check '.github/workflows/*.mts' .github/tsconfig.json .github/eslint.config.mjs`,
+        }),
+        step({
+            uses: "docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667",
+            with: { args: "-color .github/workflows/ci.generated.yml" },
+        }),
+    ],
+});
+
+const format = job("format", {
+    name: "format",
+    runsOn: "self-hosted",
+    timeoutMinutes: 15,
+    steps: [
+        step.dependsOn(install)({
+            name: "Check repository formatting",
+            run: "npm run format",
+        }),
+    ],
+});
+
+const qualityInstall = step.dependsOn(setupNode(checkoutHistory))({
+    name: "Install dependencies",
+    run: "npm ci --prefer-offline",
+});
+
+const quality = job("quality", {
+    name: "quality",
+    runsOn: "self-hosted",
+    timeoutMinutes: 15,
+    steps: [
+        qualityInstall,
+        step.dependsOn(qualityInstall)({
+            name: "Check for unused code",
+            run: "npm run unused",
+        }),
+        step.dependsOn(qualityInstall)({
+            name: "Check for new duplicate code",
+            run: "npm run duplicates",
+        }),
+    ],
+});
+
+const runFilteredCheck = `read -r -a packages <<< "$PACKAGES"
+npm run "$SCRIPT" -- "\${packages[@]/#/--filter=}"`;
+
+const checks = job("checks", {
+    name: "${{ matrix.script }}",
+    runsOn: "self-hosted",
+    timeoutMinutes: 15,
+    if: hasChecks,
+    strategy: {
+        failFast: false,
+        matrix: { include: fromJSON(plan.outputs.checks) },
+    },
+    steps: [
+        step.dependsOn(install)({
+            name: "Run check",
+            env: {
+                SCRIPT: "${{ matrix.script }}",
+                PACKAGES: "${{ matrix.packages }}",
+            },
+            run: runFilteredCheck,
+        }),
+    ],
+});
+
+const containers = job("containers", {
+    name: "container (${{ matrix.image }})",
+    runsOn: "self-hosted",
+    timeoutMinutes: 30,
+    if: hasContainers,
+    strategy: {
+        failFast: false,
+        matrix: { image: fromJSON(plan.outputs.images) },
+    },
+    steps: [
+        checkout,
+        step({ uses: "docker/setup-buildx-action@v4.4.1" }),
+        step({
+            name: "Build image",
+            uses: "docker/build-push-action@v7.4.0",
+            with: {
+                context: ".",
+                file: "Dockerfile.${{ matrix.image }}",
+                push: false,
+                "build-args": "SOURCE_VERSION=${{ github.sha }}",
+                "cache-from": "type=gha,scope=${{ matrix.image }}",
+                "cache-to": "type=gha,mode=max,scope=${{ matrix.image }}",
+            },
+        }),
+    ],
+});
+
+const integration = job("integration", {
+    name: "integration",
+    runsOn: "self-hosted",
+    timeoutMinutes: 15,
+    if: hasIntegration,
+    steps: [
+        step.dependsOn(install)({
+            name: "Install verified PocketBase",
+            run: `mkdir -p "$RUNNER_TEMP/pocketbase"
+curl --fail --location --retry 3 https://github.com/pocketbase/pocketbase/releases/download/v0.36.7/pocketbase_0.36.7_linux_amd64.zip -o "$RUNNER_TEMP/pocketbase.zip"
+echo "0e4f28b0447a964dc25d82af28e682097a80457f7bc89a83d29e243e17898ef8  $RUNNER_TEMP/pocketbase.zip" | sha256sum -c -
+unzip "$RUNNER_TEMP/pocketbase.zip" pocketbase -d "$RUNNER_TEMP/pocketbase"
+echo "POCKETBASE_BINARY=$RUNNER_TEMP/pocketbase/pocketbase" >> "$GITHUB_ENV"`,
+        }),
+        step({
+            name: "Run disposable integration tests",
+            env: {
+                SCRIPT: "test:integration",
+                PACKAGES: plan.outputs.integration,
+            },
+            run: runFilteredCheck,
+        }),
+    ],
+});
+
+const ci = job("ci", {
+    name: "ci",
+    runsOn: "self-hosted",
+    timeoutMinutes: 5,
+    needs: [
+        plan,
+        workflowCheck,
+        format,
+        quality,
+        checks,
+        integration,
+        containers,
+    ],
+    if: "always()",
+    steps: [
+        step({
+            name: "Require planned validation to succeed",
+            env: {
+                PLAN: "${{ needs.plan.result }}",
+                WORKFLOW: "${{ needs.workflow.result }}",
+                FORMAT: "${{ needs.format.result }}",
+                QUALITY: "${{ needs.quality.result }}",
+                CHECKS: "${{ needs.checks.result }}",
+                INTEGRATION: "${{ needs.integration.result }}",
+                CONTAINERS: "${{ needs.containers.result }}",
+                EXPECT_CHECKS: hasChecks.toString(),
+                EXPECT_INTEGRATION: hasIntegration.toString(),
+                EXPECT_CONTAINERS: hasContainers.toString(),
+            },
+            run: `require_result() {
+    local job="$1" result="$2" expected=success
+    if [[ "\${3:-true}" == false ]]; then
+        expected=skipped
+    fi
+    if [[ "$result" != "$expected" ]]; then
+        echo "$job: expected $expected, got $result"
+        exit 1
+    fi
+}
+
+require_result plan "$PLAN"
+require_result workflow "$WORKFLOW"
+require_result format "$FORMAT"
+require_result quality "$QUALITY"
+require_result checks "$CHECKS" "$EXPECT_CHECKS"
+require_result integration "$INTEGRATION" "$EXPECT_INTEGRATION"
+require_result containers "$CONTAINERS" "$EXPECT_CONTAINERS"`,
+        }),
+    ],
+});
+
+workflow({
+    name: "CI",
+    on: {
+        push: { branches: ["main"] },
+        pull_request: { branches: ["main"] },
+        workflow_dispatch: {},
+    },
+    permissions: { contents: "read" },
+    concurrency: {
+        group: "${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}",
+        cancelInProgress: "${{ github.event_name != 'push' }}",
+    },
+    defaults: { run: { shell: "bash" } },
+    jobs: [
+        plan,
+        workflowCheck,
+        format,
+        quality,
+        checks,
+        integration,
+        containers,
+        ci,
+    ],
+}).writeOrLint({
+    filePath: new URL("./ci.generated.yml", import.meta.url),
+    header: "# Generated by ci.mts. Run npm run ci:generate; do not edit directly.",
+});

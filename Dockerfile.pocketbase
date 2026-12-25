@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1
+FROM alpine:3.23 AS download
+ARG TARGETARCH
+RUN apk add --no-cache ca-certificates curl unzip
+# Digests from the immutable official v0.36.7 release assets.
+RUN case "$TARGETARCH" in \
+        amd64) checksum=0e4f28b0447a964dc25d82af28e682097a80457f7bc89a83d29e243e17898ef8 ;; \
+        arm64) checksum=81d2720aedf7493d589d02c79928984700f5742071f5ed8427860c7d9fb7a818 ;; \
+        *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac \
+    && curl --fail --location --retry 3 "https://github.com/pocketbase/pocketbase/releases/download/v0.36.7/pocketbase_0.36.7_linux_${TARGETARCH}.zip" -o /tmp/pocketbase.zip \
+    && echo "$checksum  /tmp/pocketbase.zip" | sha256sum -c - \
+    && unzip /tmp/pocketbase.zip pocketbase -d /usr/local/bin
+
+FROM alpine:3.23
+ARG SOURCE_VERSION=development
+LABEL org.opencontainers.image.revision=$SOURCE_VERSION
+RUN apk add --no-cache ca-certificates tzdata
+WORKDIR /app
+COPY --from=download /usr/local/bin/pocketbase /usr/local/bin/pocketbase
+COPY pocketbase/migrations/ /app/pb_migrations/
+COPY --chmod=755 pocketbase/entrypoint.sh /app/entrypoint.sh
+EXPOSE 8090
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
+    CMD wget -q -O /dev/null http://127.0.0.1:8090/api/health || exit 1
+ENTRYPOINT ["/app/entrypoint.sh"]
+CMD ["serve", "--http=0.0.0.0:8090", "--dir=/app/pb_data", "--migrationsDir=/app/pb_migrations", "--automigrate=false"]

@@ -1,0 +1,18 @@
+services:
+    - type: web
+      name: beets-web
+
+      autoDeploy: true
+      branch: main
+      buildCommand: npm ci && npm run build:web
+      runtime: static
+      staticPublishPath: apps/web/dist
+      domains:
+          - beets.brandonscott.me
+      envVars:
+          - key: VITE_API_URL
+            value: https://bscott-beets-api.tuns.sh
+      routes:
+          - type: rewrite
+            source: /*
+            destination: /index.html

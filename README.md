@@ -1,58 +1,50 @@
 <h1 align="center">beets</h1>
 <p align="center">
-    <img src="https://raw.githubusercontent.com/brandongregoryscott/beets/main/assets/beets-hero.png" width="70%" height="70%"/>
-    <br/>
-    <a href="https://app.netlify.com/sites/beets/deploys">
-        <img src="https://api.netlify.com/api/v1/badges/577171ad-5dab-42f6-9f2e-8a4088452771/deploy-status">
-    </a>
-    <a href="https://github.com/brandongregoryscott/beets/actions">
-        <img src="https://github.com/brandongregoryscott/beets/actions/workflows/build.yaml/badge.svg">
-    </a>
-    <a href="https://github.com/prettier/prettier">
-        <img alt="code style: prettier" src="https://img.shields.io/badge/code_style-prettier-ff69b4.svg?style=flat-square"/>
-    </a>
-    <a href="http://www.typescriptlang.org/">
-        <img alt="TypeScript" src="https://img.shields.io/badge/%3C%2F%3E-TypeScript-%230074c1.svg"/>
-    </a>
-    <a href="http://commitizen.github.io/cz-cli/">
-        <img alt="Commitizen friendly" src="https://img.shields.io/badge/commitizen-friendly-brightgreen.svg"/>
-    </a>
-    <a href="https://github.com/semantic-release/semantic-release">
-        <img alt="semantic-release: angular" src="https://img.shields.io/badge/semantic--release-angular-e10079?logo=semantic-release"/>
-    </a>
+    <img src="assets/beets-hero.png" alt="A smiling beet wearing headphones next to a sampler" width="70%" />
 </p>
 
-Web-based DAW (Digital Audio Workstation) written in React for making music.
+A 24/7 internet radio station and simple sequencer.
 
-## Quick Start
+## Run locally
 
-The app can be accessed at [beets.studio](https://beets.studio). While no account is necessary to begin using the app, functionality is limited.
+Use the Node version in [.nvmrc](.nvmrc) and install Docker with Compose. Run these commands from the repo root.
 
-https://user-images.githubusercontent.com/11774799/163682665-69db80cf-22ba-44be-87bd-ad27e24138fd.mp4
+```sh
+nvm install
+npm ci
+cp .env.sample .env
+cp apps/api/.env.sample apps/api/.env.local
+cp apps/web/.env.sample apps/web/.env.local
+```
 
-Additional documentation can be found in markdown files under [`src/docs`](https://github.com/brandongregoryscott/beets/tree/main/src/docs) or in-app at [beets.studio/help](https://beets.studio/help).
+Set the same `POCKETBASE_SUPERUSER_EMAIL` and `POCKETBASE_SUPERUSER_PASSWORD` in `.env` and `apps/api/.env.local`.
 
-## Features
+```sh
+npm run db:start
+npm run dev
+```
 
--   Authentication
--   File uploads for samples
--   Workstation with tracks, a piano roll and step sequencer
-    -   Drag & Drop to reorder tracks or sections
-    -   Sampler instrument creation
-    -   Keyboard shortcut `⌘S` & `Ctrl+S` to save the project
-    -   Keyboard shortcut `⌘D` & `Ctrl+D` to duplicate track section(s) while selected
-    -   Keyboard shortcut `Shift+Click` to select multiple track sections
--   Project management (saving, opening, deleting)
--   Export project as a wav, ogg or webm file
+Open [localhost:5173](http://localhost:5173). Stop PocketBase with `npm run db:stop`.
 
-## Issues
+## Add music
 
-If you find a bug, feel free to [open up an issue](https://github.com/brandongregoryscott/beets/issues/new) and try to describe it in detail with reproduction steps if possible.
+The database starts empty. Run these commands in a second terminal from the repo root.
 
-If you would like to see a feature, and it isn't [already documented](https://github.com/brandongregoryscott/beets/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement), feel free to open up a new issue and describe the desired behavior.
+```sh
+# Ensure ffmpeg and rubberband are installed
+brew install ffmpeg rubberband
 
-### Special thanks
+# Copy the sample config and setup the PocketBase credentials from earlier
+cp packages/scripts/.env.sample packages/scripts/.env.local
 
--   [Tone.js](https://github.com/Tonejs/Tone.js)
--   [Evergreen](https://github.com/segmentio/evergreen)
--   [Supabase](https://github.com/supabase/supabase)
+npx beets make-placeholder-kit
+npx beets prep-samples
+npx beets upload-samples
+npx beets generate-songs --station boombap
+```
+
+The first command creates demo samples. To use your own audio, skip it and set `SAMPLES_SOURCE_DIR` in `packages/scripts/.env.local` to a library organized as `<station>/<ambience|chops|drums|loops|one-shots>/…`. Upload removes samples missing from the prepared library unless a saved song uses them.
+
+In [the song editor](http://localhost:5173/admin/songs/new), use **Import JSON** to paste a generated file from `packages/scripts/tmp/songs/`, then save. In [Stations](http://localhost:5173/admin/stations), create a station with the slug `boombap`, add the song and save. Restart the API and reload the homepage.
+
+Inspired by [Lofi](https://github.com/jacbz/Lofi) by jacbz.

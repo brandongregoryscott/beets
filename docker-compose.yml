@@ -1,0 +1,81 @@
+services:
+    pocketbase:
+        build:
+            context: .
+            dockerfile: Dockerfile.pocketbase
+        environment:
+            POCKETBASE_SUPERUSER_EMAIL: ${POCKETBASE_SUPERUSER_EMAIL:?Set the PocketBase service account email}
+            POCKETBASE_SUPERUSER_PASSWORD: ${POCKETBASE_SUPERUSER_PASSWORD:?Set the PocketBase service account password}
+        labels:
+            observability.service: beets-pocketbase
+        volumes:
+            - ./pocketbase/data:/app/pb_data
+        expose:
+            - "8090"
+        ports:
+            - "127.0.0.1:${POCKETBASE_LOCAL_PORT:-8090}:8090"
+        restart: unless-stopped
+        stop_grace_period: 30s
+
+    api:
+        build:
+            context: .
+            dockerfile: Dockerfile.api
+        environment:
+            HOST: 0.0.0.0
+            PORT: "3535"
+            SOURCE_COMMIT: ${SOURCE_COMMIT:-}
+            LOG_LEVEL: ${LOG_LEVEL:-info}
+            METRICS_HOST: 0.0.0.0
+            METRICS_PORT: "9464"
+            POCKETBASE_URL: http://pocketbase:8090
+            POCKETBASE_SUPERUSER_EMAIL: ${POCKETBASE_SUPERUSER_EMAIL:?Set the PocketBase service account email}
+            POCKETBASE_SUPERUSER_PASSWORD: ${POCKETBASE_SUPERUSER_PASSWORD:?Set the PocketBase service account password}
+            TRUST_PROXY: ${TRUST_PROXY:-false}
+            FEEDBACK_MAX_REQUESTS:
+            FEEDBACK_WINDOW_SECONDS:
+        networks:
+            default:
+            observability:
+                aliases:
+                    - beets-api-metrics
+        ports:
+            - "127.0.0.1:${API_LOCAL_PORT:-3535}:3535"
+        depends_on:
+            pocketbase:
+                condition: service_healthy
+        restart: unless-stopped
+        stop_grace_period: 15s
+
+    tunnel:
+        image: tuns-tunnel:latest # built locally on the deployment host
+        pull_policy: never
+        environment:
+            TUNS_NAME: beets-api
+            TARGET_HOST: api
+            TARGET_PORT: "3535"
+        depends_on:
+            api:
+                condition: service_healthy
+        volumes:
+            - ${TUNS_SSH_KEY_PATH:-/root/.ssh/tuns_ed25519}:/root/.ssh/id_ed25519:ro
+        restart: unless-stopped
+
+    pocketbase-tunnel:
+        image: tuns-tunnel:latest
+        pull_policy: never
+        environment:
+            TUNS_NAME: ${POCKETBASE_TUNNEL_NAME:-beets-pocketbase}
+            TARGET_HOST: pocketbase
+            TARGET_PORT: "8090"
+        depends_on:
+            pocketbase:
+                condition: service_healthy
+        volumes:
+            - ${TUNS_SSH_KEY_PATH:-/root/.ssh/tuns_ed25519}:/root/.ssh/id_ed25519:ro
+        restart: unless-stopped
+
+networks:
+    observability:
+        external: true
+        name: observability

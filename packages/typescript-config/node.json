@@ -1,0 +1,9 @@
+{
+    "extends": "./base.json",
+    "compilerOptions": {
+        "target": "ES2023",
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext",
+        "types": ["node"]
+    }
+}
