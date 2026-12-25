@@ -1,26 +1,13 @@
-import { expr, fromJSON, job, step, workflow } from "gagen";
+import { fromJSON, job, step, workflow } from "gagen";
 
 const checkout = step({ uses: "actions/checkout@v7.0.1" });
-const runnerEnvironment = expr("runner.environment");
-
-// The mounted work directory survives runner recreation and checkout cleanup.
-const configureNpmCache = (after: typeof checkout) =>
-    step.dependsOn(after)({
-        name: "Configure persistent npm cache",
-        if: runnerEnvironment.equals("self-hosted"),
-        run: 'echo "npm_config_cache=${RUNNER_TEMP%/*}/.npm" >> "$GITHUB_ENV"',
-    });
 
 const setupNode = (after: typeof checkout) =>
-    step.dependsOn(configureNpmCache(after))({
+    step.dependsOn(after)({
         uses: "actions/setup-node@v7.1.0",
         with: {
             "node-version-file": ".nvmrc",
-            cache: runnerEnvironment
-                .equals("github-hosted")
-                .then("npm")
-                .else(""),
-            "package-manager-cache": false,
+            cache: "npm",
         },
     });
 
@@ -47,7 +34,7 @@ const selectWork = step.dependsOn(setupNode(checkoutHistory))({
 
 const plan = job("plan", {
     name: "plan",
-    runsOn: "self-hosted",
+    runsOn: "ubuntu-latest",
     timeoutMinutes: 15,
     steps: [selectWork],
     outputs: {
@@ -63,7 +50,7 @@ const hasContainers = plan.outputs.images.notEquals("[]");
 
 const workflowCheck = job("workflow", {
     name: "workflow",
-    runsOn: "self-hosted",
+    runsOn: "ubuntu-latest",
     timeoutMinutes: 15,
     steps: [
         step.dependsOn(install)({
@@ -83,7 +70,7 @@ npm exec prettier -- --check '.github/workflows/*.mts' .github/tsconfig.json .gi
 
 const format = job("format", {
     name: "format",
-    runsOn: "self-hosted",
+    runsOn: "ubuntu-latest",
     timeoutMinutes: 15,
     steps: [
         step.dependsOn(install)({
@@ -100,7 +87,7 @@ const qualityInstall = step.dependsOn(setupNode(checkoutHistory))({
 
 const quality = job("quality", {
     name: "quality",
-    runsOn: "self-hosted",
+    runsOn: "ubuntu-latest",
     timeoutMinutes: 15,
     steps: [
         qualityInstall,
@@ -120,7 +107,7 @@ npm run "$SCRIPT" -- "\${packages[@]/#/--filter=}"`;
 
 const checks = job("checks", {
     name: "${{ matrix.script }}",
-    runsOn: "self-hosted",
+    runsOn: "ubuntu-latest",
     timeoutMinutes: 15,
     if: hasChecks,
     strategy: {
@@ -141,7 +128,7 @@ const checks = job("checks", {
 
 const containers = job("containers", {
     name: "container (${{ matrix.image }})",
-    runsOn: "self-hosted",
+    runsOn: "ubuntu-latest",
     timeoutMinutes: 30,
     if: hasContainers,
     strategy: {
@@ -168,7 +155,7 @@ const containers = job("containers", {
 
 const integration = job("integration", {
     name: "integration",
-    runsOn: "self-hosted",
+    runsOn: "ubuntu-latest",
     timeoutMinutes: 15,
     if: hasIntegration,
     steps: [
@@ -193,7 +180,7 @@ echo "POCKETBASE_BINARY=$RUNNER_TEMP/pocketbase/pocketbase" >> "$GITHUB_ENV"`,
 
 const ci = job("ci", {
     name: "ci",
-    runsOn: "self-hosted",
+    runsOn: "ubuntu-latest",
     timeoutMinutes: 5,
     needs: [
         plan,

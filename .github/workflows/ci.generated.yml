@@ -20,7 +20,7 @@ defaults:
 jobs:
   plan:
     name: plan
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
       checks: '${{ steps.select.outputs.checks }}'
@@ -28,18 +28,13 @@ jobs:
       images: '${{ steps.select.outputs.images }}'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: runner.environment == 'self-hosted'
         with:
           fetch-depth: 0
           filter: 'blob:none'
-      - name: Configure persistent npm cache
-        if: runner.environment == 'self-hosted'
-        run: 'echo "npm_config_cache=${RUNNER_TEMP%/*}/.npm" >> "$GITHUB_ENV"'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: '${{ runner.environment == ''github-hosted'' && ''npm'' || '''' }}'
-          package-manager-cache: false
+          cache: npm
       - name: Select affected validation
         id: select
         env:
@@ -47,19 +42,14 @@ jobs:
         run: node .github/workflows/ci-plan.mts
   workflow:
     name: workflow
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: runner.environment == 'self-hosted'
-      - name: Configure persistent npm cache
-        if: runner.environment == 'self-hosted'
-        run: 'echo "npm_config_cache=${RUNNER_TEMP%/*}/.npm" >> "$GITHUB_ENV"'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: '${{ runner.environment == ''github-hosted'' && ''npm'' || '''' }}'
-          package-manager-cache: false
+          cache: npm
       - name: Install dependencies
         run: npm ci --prefer-offline
       - name: Check workflow source and generation
@@ -74,41 +64,31 @@ jobs:
           args: '-color .github/workflows/ci.generated.yml'
   format:
     name: format
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: runner.environment == 'self-hosted'
-      - name: Configure persistent npm cache
-        if: runner.environment == 'self-hosted'
-        run: 'echo "npm_config_cache=${RUNNER_TEMP%/*}/.npm" >> "$GITHUB_ENV"'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: '${{ runner.environment == ''github-hosted'' && ''npm'' || '''' }}'
-          package-manager-cache: false
+          cache: npm
       - name: Install dependencies
         run: npm ci --prefer-offline
       - name: Check repository formatting
         run: npm run format
   quality:
     name: quality
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: runner.environment == 'self-hosted'
         with:
           fetch-depth: 0
           filter: 'blob:none'
-      - name: Configure persistent npm cache
-        if: runner.environment == 'self-hosted'
-        run: 'echo "npm_config_cache=${RUNNER_TEMP%/*}/.npm" >> "$GITHUB_ENV"'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: '${{ runner.environment == ''github-hosted'' && ''npm'' || '''' }}'
-          package-manager-cache: false
+          cache: npm
       - name: Install dependencies
         run: npm ci --prefer-offline
       - name: Check for unused code
@@ -120,7 +100,7 @@ jobs:
     needs:
       - plan
     if: 'needs.plan.outputs.checks != ''[]'''
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       matrix:
@@ -128,15 +108,10 @@ jobs:
       fail-fast: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: runner.environment == 'self-hosted'
-      - name: Configure persistent npm cache
-        if: runner.environment == 'self-hosted'
-        run: 'echo "npm_config_cache=${RUNNER_TEMP%/*}/.npm" >> "$GITHUB_ENV"'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: '${{ runner.environment == ''github-hosted'' && ''npm'' || '''' }}'
-          package-manager-cache: false
+          cache: npm
       - name: Install dependencies
         run: npm ci --prefer-offline
       - name: Run check
@@ -151,19 +126,14 @@ jobs:
     needs:
       - plan
     if: needs.plan.outputs.integration != ''
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: runner.environment == 'self-hosted'
-      - name: Configure persistent npm cache
-        if: runner.environment == 'self-hosted'
-        run: 'echo "npm_config_cache=${RUNNER_TEMP%/*}/.npm" >> "$GITHUB_ENV"'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: '${{ runner.environment == ''github-hosted'' && ''npm'' || '''' }}'
-          package-manager-cache: false
+          cache: npm
       - name: Install dependencies
         run: npm ci --prefer-offline
       - name: Install verified PocketBase
@@ -185,7 +155,7 @@ jobs:
     needs:
       - plan
     if: 'needs.plan.outputs.images != ''[]'''
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       matrix:
@@ -214,7 +184,7 @@ jobs:
       - integration
       - containers
     if: always()
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Require planned validation to succeed
