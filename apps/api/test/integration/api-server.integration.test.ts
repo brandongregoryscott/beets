@@ -66,18 +66,25 @@ describe("ApiServer", () => {
         };
     }
 
-    async function start(overrides: Partial<RuntimeConfig> = {}) {
-        const logs: string[] = [];
+    function create(
+        overrides: Partial<RuntimeConfig> = {},
+        write: (line: string) => void = () => {}
+    ) {
         const runtime = new ApiServer(
             config(overrides),
-            createLogger("beets-api", {
-                write: (line) => {
-                    logs.push(line);
-                },
-            })
+            createLogger("beets-api", { write })
         );
 
         runtimes.push(runtime);
+
+        return runtime;
+    }
+
+    async function start(overrides: Partial<RuntimeConfig> = {}) {
+        const logs: string[] = [];
+        const runtime = create(overrides, (line) => {
+            logs.push(line);
+        });
 
         const result = await runtime.start();
 
@@ -428,12 +435,7 @@ describe("ApiServer", () => {
         const separate = await startPocketBase(false);
 
         try {
-            const runtime = new ApiServer(
-                config({ pocketbaseUrl: separate.url }),
-                createLogger("beets-api", { write: () => {} })
-            );
-
-            runtimes.push(runtime);
+            const runtime = create({ pocketbaseUrl: separate.url });
 
             const result = await runtime.start();
 
@@ -457,16 +459,11 @@ describe("ApiServer", () => {
         }
 
         try {
-            const runtime = new ApiServer(
-                config({
-                    pocketbaseUrl: `http://127.0.0.1:${address.port}`,
-                    requestTimeoutMs: 1000,
-                    startupTimeoutMs: 100,
-                }),
-                createLogger("beets-api", { write: () => {} })
-            );
-
-            runtimes.push(runtime);
+            const runtime = create({
+                pocketbaseUrl: `http://127.0.0.1:${address.port}`,
+                requestTimeoutMs: 1000,
+                startupTimeoutMs: 100,
+            });
 
             const result = await runtime.start();
 
@@ -654,16 +651,12 @@ describe("ApiServer", () => {
 
         try {
             const logs: string[] = [];
-            const runtime = new ApiServer(
-                config({ pocketbaseUrl: `http://127.0.0.1:${address.port}` }),
-                createLogger("beets-api", {
-                    write: (line) => {
-                        logs.push(line);
-                    },
-                })
+            const runtime = create(
+                { pocketbaseUrl: `http://127.0.0.1:${address.port}` },
+                (line) => {
+                    logs.push(line);
+                }
             );
-
-            runtimes.push(runtime);
 
             const starting = runtime.start();
 
@@ -704,35 +697,35 @@ describe("ApiServer", () => {
         ).toBe(200);
     });
 
-    it("cleans up the feed when the HTTP port is already occupied", async () => {
-        const occupied = createServer();
+    it.each(["port", "metricsPort"] as const)(
+        "cleans up the application when %s is already occupied",
+        async (option) => {
+            const occupied = createServer();
 
-        occupied.listen(0, "127.0.0.1");
-        await once(occupied, "listening");
+            occupied.listen(0, "127.0.0.1");
+            await once(occupied, "listening");
 
-        const address = occupied.address();
+            const address = occupied.address();
 
-        if (address == null || isString(address)) {
-            throw new Error("Missing occupied port");
+            if (address == null || isString(address)) {
+                throw new Error("Missing occupied port");
+            }
+
+            try {
+                const runtime = create({ [option]: address.port });
+
+                const result = await runtime.start();
+
+                expect(result.isErr && result.error.kind).toBe(
+                    "startup-failed"
+                );
+                expect(runtime.isReady).toBe(false);
+                await runtime.stop();
+            } finally {
+                await closeHttp(occupied);
+            }
         }
-
-        try {
-            const runtime = new ApiServer(
-                config({ port: address.port }),
-                createLogger("beets-api", { write: () => {} })
-            );
-
-            runtimes.push(runtime);
-
-            const result = await runtime.start();
-
-            expect(result.isErr && result.error.kind).toBe("startup-failed");
-            expect(runtime.isReady).toBe(false);
-            await runtime.stop();
-        } finally {
-            await closeHttp(occupied);
-        }
-    });
+    );
 
     it("fails startup when transactional batch writes are disabled", async () => {
         const original = await fixture.client.settings.getAll();
@@ -740,12 +733,7 @@ describe("ApiServer", () => {
         try {
             await fixture.client.settings.update({ batch: { enabled: false } });
 
-            const runtime = new ApiServer(
-                config(),
-                createLogger("beets-api", { write: () => {} })
-            );
-
-            runtimes.push(runtime);
+            const runtime = create();
 
             const result = await runtime.start();
 
@@ -811,36 +799,5 @@ describe("ApiServer", () => {
             "rejected",
             "rejected",
         ]);
-    });
-
-    it("cleans up the application when the metrics port is occupied", async () => {
-        const occupied = createServer();
-
-        occupied.listen(0, "127.0.0.1");
-        await once(occupied, "listening");
-
-        const address = occupied.address();
-
-        if (address == null || isString(address)) {
-            throw new Error("Missing metrics port");
-        }
-
-        try {
-            const runtime = new ApiServer(
-                config({ metricsPort: address.port }),
-                createLogger("beets-api", { write: () => {} })
-            );
-
-            runtimes.push(runtime);
-
-            const result = await runtime.start();
-
-            await runtime.stop();
-
-            expect(result.isErr && result.error.kind).toBe("startup-failed");
-            expect(runtime.isReady).toBe(false);
-        } finally {
-            await closeHttp(occupied);
-        }
     });
 });

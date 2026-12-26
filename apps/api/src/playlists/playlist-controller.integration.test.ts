@@ -1,19 +1,13 @@
 import type { Playlist } from "@beets/common";
 import { ApiRoutes } from "@beets/common";
-import { isString } from "lodash-es";
-import { once } from "node:events";
-import { describe, afterAll, beforeAll, expect, it } from "vitest";
-import { startPocketBase } from "../../../../pocketbase/test/pocketbase-test-server.mjs";
+import { describe, beforeAll, expect, it } from "vitest";
 import { StationSnapshotFactory } from "../../test/factories/index.js";
-import { createApp } from "../app.js";
+import {
+    putDocument,
+    setUpTestApi,
+} from "../../test/support/set-up-test-api.js";
 
-let fixture: Awaited<ReturnType<typeof startPocketBase>>;
-
-const runtimes: Awaited<ReturnType<typeof createApp>>[] = [];
-
-const servers: ReturnType<
-    Awaited<ReturnType<typeof createApp>>["app"]["listen"]
->[] = [];
+const api = setUpTestApi();
 
 let base: string;
 
@@ -23,56 +17,12 @@ const snapshot = StationSnapshotFactory.build();
 
 const playlist: Playlist = { ...snapshot.playlist, id: "playlist0000002" };
 
-async function app(writeToken?: string) {
-    const runtime = await createApp(fixture.client, () => {}, undefined, {
-        songWriteToken: writeToken,
-    });
-
-    runtimes.push(runtime);
-
-    const server = runtime.app.listen(0, "127.0.0.1");
-
-    servers.push(server);
-    await once(server, "listening");
-
-    const address = server.address();
-
-    if (address == null || isString(address)) {
-        throw new Error("Missing HTTP port");
-    }
-
-    return `http://127.0.0.1:${address.port}`;
-}
-
 describe("PlaylistController", () => {
     beforeAll(async () => {
-        fixture = await startPocketBase();
+        await api.createSongs(snapshot.songs);
 
-        for (const song of new Map(
-            snapshot.songs.map((entry) => [entry.id, entry])
-        ).values()) {
-            await fixture.client.collection("songs").create(song);
-        }
-
-        base = await app(token);
+        base = await api.start({ songWriteToken: token });
     }, 15000);
-
-    afterAll(async () => {
-        for (const runtime of runtimes) {
-            await runtime.stop();
-        }
-
-        for (const server of servers) {
-            server.closeAllConnections();
-            await new Promise<void>((resolve, reject) =>
-                server.close((error) =>
-                    error != null ? reject(error) : resolve()
-                )
-            );
-        }
-
-        await fixture?.stop();
-    });
 
     function save(
         path: string,
@@ -80,14 +30,7 @@ describe("PlaylistController", () => {
         authoringToken = token,
         origin = base
     ) {
-        return fetch(origin + path, {
-            body: JSON.stringify(body),
-            headers: {
-                Authorization: `Bearer ${authoringToken}`,
-                "Content-Type": "application/json",
-            },
-            method: "PUT",
-        });
+        return putDocument(origin + path, body, authoringToken);
     }
 
     it("requires the authoring token for playlist writes", async () => {
@@ -96,7 +39,7 @@ describe("PlaylistController", () => {
                 .status
         ).toBe(401);
 
-        const disabled = await app();
+        const disabled = await api.start();
 
         expect(
             (
@@ -108,9 +51,9 @@ describe("PlaylistController", () => {
                 )
             ).status
         ).toBe(403);
-        expect(
-            await fixture.client.collection("playlists").getFullList()
-        ).toEqual([]);
+        expect(await api.client.collection("playlists").getFullList()).toEqual(
+            []
+        );
     });
 
     it("creates a playlist and preserves repeated song positions", async () => {
@@ -127,7 +70,7 @@ describe("PlaylistController", () => {
             )
         ).toEqual([playlist]);
         expect(
-            (await fixture.client.collection("playlists").getOne(playlist.id))
+            (await api.client.collection("playlists").getOne(playlist.id))
                 .songIds
         ).toEqual(playlist.songIds);
     });
@@ -150,7 +93,7 @@ describe("PlaylistController", () => {
             ).status
         ).toBe(400);
 
-        const saved = await fixture.client
+        const saved = await api.client
             .collection("playlists")
             .getOne(playlist.id);
 

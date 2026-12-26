@@ -179,22 +179,6 @@ describe("SeedGenerator", () => {
             );
         });
     });
-
-    describe("tonalities", () => {
-        it("covers every key and mode a seed can name", () => {
-            expect(SeedGenerator.tonalities()).toHaveLength(84);
-        });
-
-        it("reports what the pipeline resolves them to, not the raw mode", () => {
-            const ionian = SeedGenerator.tonalities().filter(
-                (tonality) => tonality.modeNum === 1
-            );
-
-            expect(ionian.every((tonality) => tonality.mode === "major")).toBe(
-                true
-            );
-        });
-    });
 });
 
 function loop(id: string, key: string, mode: string): PreparedSample {

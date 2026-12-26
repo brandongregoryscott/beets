@@ -2,13 +2,12 @@ import type { Server } from "node:http";
 import { ApiRoutes } from "@beets/common";
 import { SongFactory } from "@beets/common/testing";
 import { HttpException } from "@nestjs/common";
-import { isString } from "lodash-es";
-import { once } from "node:events";
 import Task from "true-myth/task";
 import { describe, afterEach, beforeEach, expect, it } from "vitest";
 import type { CreateSongError } from "./song-service.js";
 import { MockSongService } from "../../test/mocks/index.js";
 import { createControllerTestApp } from "../../test/support/create-controller-test-app.js";
+import { listeningUrl } from "../../test/support/start-test-app.js";
 import { SongController } from "./song-controller.js";
 import { SongService } from "./song-service.js";
 
@@ -29,15 +28,7 @@ describe("SongController", () => {
             { songWriteToken: "authoring-token" }
         );
         server = runtime.app.listen(0, "127.0.0.1");
-        await once(server, "listening");
-
-        const address = server.address();
-
-        if (address == null || isString(address)) {
-            throw new Error("Missing HTTP port");
-        }
-
-        base = `http://127.0.0.1:${address.port}`;
+        base = await listeningUrl(server);
     });
 
     afterEach(async () => {

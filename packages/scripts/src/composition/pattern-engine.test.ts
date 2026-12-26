@@ -59,9 +59,6 @@ describe("PatternEngine", () => {
                 [11, 11],
                 [22, 10],
             ]);
-            expect(PatternEngine.lengthInBars({ pattern: "[xxx]" })).toBe(
-                1 / 16
-            );
             expect(
                 PatternEngine.expand({ pattern: "x-[x[xx]]-" }).map(
                     (hit) => hit.tick
@@ -73,24 +70,6 @@ describe("PatternEngine", () => {
             const result = PatternEngine.expand({ pattern: "x-_x" });
 
             expect(result.map((hit) => hit.tick)).toEqual([0, 96]);
-        });
-    });
-
-    describe("lengthInBars", () => {
-        it("counts sixteen sixteenths as one bar", () => {
-            const result = PatternEngine.lengthInBars({
-                pattern: "x---x---x---x---",
-            });
-
-            expect(result).toBe(1);
-        });
-
-        it("counts a two-bar pattern as two", () => {
-            const result = PatternEngine.lengthInBars({
-                pattern: "x".repeat(32),
-            });
-
-            expect(result).toBe(2);
         });
     });
 

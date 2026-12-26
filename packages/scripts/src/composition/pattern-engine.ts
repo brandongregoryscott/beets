@@ -1,5 +1,5 @@
 import type { SampleTrigger } from "@beets/common";
-import { isEmpty, sumBy } from "lodash-es";
+import { isEmpty } from "lodash-es";
 
 type PatternHit = {
     /** Musical length in ticks, from a sustain run */
@@ -52,8 +52,6 @@ const TICKS_PER_QUARTER = 128;
 
 const QUARTERS_PER_BAR = 4;
 
-const TICKS_PER_BAR = TICKS_PER_QUARTER * QUARTERS_PER_BAR;
-
 const DEFAULT_VELOCITY = 100 / 127;
 
 const SUBDIV_TICKS: Record<string, number> = {
@@ -93,13 +91,6 @@ class PatternEngine {
         return hits;
     }
 
-    static lengthInBars(options: ExpandOptions): number {
-        const events = eventsFor(options);
-        const ticks = sumBy(events, (event) => event.length);
-
-        return ticks / TICKS_PER_BAR;
-    }
-
     /**
      * Ticks to a bars:beats:sixteenths string. Sixteenths may be fractional.
      */
@@ -135,11 +126,6 @@ class PatternEngine {
             transpose,
             velocity: hit.velocity * volume,
         }));
-    }
-
-    /** Rejects the one pattern character that would break determinism. */
-    static validate(pattern: string): void {
-        parsePattern(pattern);
     }
 }
 

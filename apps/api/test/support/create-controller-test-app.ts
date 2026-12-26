@@ -26,8 +26,6 @@ async function createControllerTestApp(
                     useValue: {
                         ...options,
                         isStopped: () => false,
-                        observeFeed: () => {},
-                        onUnexpectedError: () => {},
                     },
                 },
             ],
@@ -36,7 +34,7 @@ async function createControllerTestApp(
         { abortOnError: false, bodyParser: false, logger: false }
     );
 
-    nest.useGlobalFilters(new ControllerExceptionFilter(() => {}));
+    nest.useGlobalFilters(new ControllerExceptionFilter());
     await nest.init();
 
     return { app, stop: () => nest.close() };

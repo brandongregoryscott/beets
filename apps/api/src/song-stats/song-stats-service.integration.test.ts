@@ -1,5 +1,4 @@
-import { EventSource } from "eventsource";
-import { describe, afterAll, beforeAll, expect, it, vi } from "vitest";
+import { describe, afterAll, beforeAll, expect, it } from "vitest";
 import { startPocketBase } from "../../../../pocketbase/test/pocketbase-test-server.mjs";
 import { SongStatsEvents } from "../realtime/song-stats-events.js";
 import { SongStatsService } from "./song-stats-service.js";
@@ -9,13 +8,11 @@ let fixture: Awaited<ReturnType<typeof startPocketBase>>;
 
 describe("SongStatsService", () => {
     beforeAll(async () => {
-        vi.stubGlobal("EventSource", EventSource);
         fixture = await startPocketBase();
     }, 15_000);
 
     afterAll(async () => {
         await fixture?.stop();
-        vi.unstubAllGlobals();
     });
 
     it("accepts the shared Unicode Song ID limit through the transactional storage operation", async () => {

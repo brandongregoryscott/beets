@@ -1,17 +1,11 @@
 import PocketBase from "pocketbase";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createApp } from "./app.js";
 
 describe("createApp", () => {
     it("shares dependencies inside an application and isolates separate applications", async () => {
-        const firstApp = await createApp(
-            new PocketBase("http://127.0.0.1:1"),
-            vi.fn()
-        );
-        const secondApp = await createApp(
-            new PocketBase("http://127.0.0.1:1"),
-            vi.fn()
-        );
+        const firstApp = await createApp(new PocketBase("http://127.0.0.1:1"));
+        const secondApp = await createApp(new PocketBase("http://127.0.0.1:1"));
         const first = firstApp.services;
         const second = secondApp.services;
 
@@ -31,7 +25,6 @@ describe("createApp", () => {
         expect(first.stations.samples).toBe(first.samples.store);
         expect(first.songs.samples).toBe(first.samples.store);
         expect(first.stations).not.toBe(second.stations);
-        expect(first.feed).not.toBe(second.feed);
         await firstApp.stop();
         await secondApp.stop();
     });

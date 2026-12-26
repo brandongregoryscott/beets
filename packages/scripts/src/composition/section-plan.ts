@@ -1,4 +1,4 @@
-import { clamp, isEmpty } from "lodash-es";
+import { isEmpty } from "lodash-es";
 import type { StationSections } from "../types/index.ts";
 
 type Section = {
@@ -13,27 +13,6 @@ type Section = {
 
     /** Bars from the start of the music, not of the track */
     startMeasure: number;
-};
-
-type ProgressOptions = {
-    bpm: number;
-
-    /** Bars of silence before the music */
-    introBars: number;
-
-    /** Bars of music the sections cover */
-    mainLength: number;
-
-    positionSeconds: number;
-};
-
-type StartOptions = {
-    bpm: number;
-
-    /** Bars of silence before the music */
-    introBars: number;
-
-    section: Section;
 };
 
 type BuildOptions = {
@@ -79,36 +58,6 @@ class SectionPlan {
                 startMeasure,
             };
         });
-    }
-
-    /**
-     * How far through the music a playhead sits, 0-1, excluding the silent
-     * intro.
-     */
-    static progressFor(options: ProgressOptions): number {
-        const { bpm, introBars, mainLength, positionSeconds } = options;
-
-        if (bpm <= 0 || mainLength <= 0) {
-            return 0;
-        }
-
-        const secondsPerBar = (4 / bpm) * 60;
-        const elapsedBars = positionSeconds / secondsPerBar - introBars;
-
-        return clamp(elapsedBars / mainLength, 0, 1);
-    }
-
-    /** Seconds into a track where a section begins, including the intro. */
-    static startSecondsFor(options: StartOptions): number {
-        const { bpm, introBars, section } = options;
-
-        if (bpm <= 0) {
-            return 0;
-        }
-
-        const secondsPerBar = (4 / bpm) * 60;
-
-        return (introBars + section.startMeasure) * secondsPerBar;
     }
 
     /**

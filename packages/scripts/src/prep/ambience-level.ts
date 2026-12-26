@@ -35,14 +35,6 @@ class AmbienceLevel {
         // One decimal keeps the filter string and manifest readable.
         return round(Math.min(0, forLoudness, forPeak));
     }
-
-    static get ceiling(): number {
-        return CEILING_DBTP;
-    }
-
-    static get target(): number {
-        return TARGET_LUFS;
-    }
 }
 
 function round(value: number): number {
