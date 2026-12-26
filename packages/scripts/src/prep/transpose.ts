@@ -35,18 +35,6 @@ const NOTE_OFFSETS: Record<string, number> = {
 };
 
 class Transpose {
-    /** Semitones from one pitch class to another, in 0-11. */
-    static between(from: string, to: string): null | number {
-        const fromOffset = NOTE_OFFSETS[from];
-        const toOffset = NOTE_OFFSETS[to];
-
-        if (fromOffset == null || toOffset == null) {
-            return null;
-        }
-
-        return (((toOffset - fromOffset + 12) % 12) + 12) % 12;
-    }
-
     /** The pitch class `semitones` above (or below) a key. */
     static shift(key: string, semitones: number): null | string {
         const offset = NOTE_OFFSETS[key];

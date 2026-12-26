@@ -1,5 +1,4 @@
-import { EventSource } from "eventsource";
-import { describe, afterAll, beforeAll, expect, it, vi } from "vitest";
+import { describe, afterAll, beforeAll, expect, it } from "vitest";
 import { startPocketBase } from "../../../../pocketbase/test/pocketbase-test-server.mjs";
 import { ApiConfig } from "../../src/config/api-config.js";
 import { createLogger } from "../../src/logger.js";
@@ -10,13 +9,11 @@ let fixture: Awaited<ReturnType<typeof startPocketBase>>;
 
 describe("PocketBase song statistics migrations", () => {
     beforeAll(async () => {
-        vi.stubGlobal("EventSource", EventSource);
         fixture = await startPocketBase();
     }, 15_000);
 
     afterAll(async () => {
         await fixture?.stop();
-        vi.unstubAllGlobals();
     });
 
     it.each(["legacy", "current"])(

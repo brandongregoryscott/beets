@@ -1,7 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import { PlaylistController } from "./playlists/playlist-controller.js";
 import { PlaylistService } from "./playlists/playlist-service.js";
-import { PocketbaseChangeFeed } from "./realtime/pocketbase-change-feed.js";
 import { StreamsController } from "./realtime/streams-controller.js";
 import { ApiMetrics } from "./runtime/api-metrics.js";
 import { SampleController } from "./samples/sample-controller.js";
@@ -17,7 +16,6 @@ import { StationService } from "./stations/station-service.js";
 /** Named access to application-scoped providers for runtime lifecycle and diagnostics. */
 function getAppServices(app: INestApplication) {
     return {
-        feed: app.get(PocketbaseChangeFeed),
         limiter: app.get(FeedbackLimiter),
         metrics: app.get(ApiMetrics),
         playlistController: app.get(PlaylistController),

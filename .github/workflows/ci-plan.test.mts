@@ -50,21 +50,6 @@ test("a PocketBase migration selects both integration suites and the PocketBase 
     );
 });
 
-test("a station CLI change also selects the API integration suite", () => {
-    deepStrictEqual(
-        planValidation(
-            ["packages/scripts/src/configure-station.ts"],
-            turboData("@beets/scripts")
-        ),
-        {
-            fullRun: false,
-            checks: [{ script: "test", packages: "@beets/scripts" }],
-            integration: "@beets/api @beets/scripts",
-            images: [],
-        }
-    );
-});
-
 test("a workflow change selects full validation", () => {
     deepStrictEqual(planValidation([".github/workflows/ci.mts"], turboData()), {
         fullRun: true,

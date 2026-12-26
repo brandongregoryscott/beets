@@ -1,6 +1,5 @@
 interface ISongStatsEvents {
     invalidate(songId: string): void;
-    invalidateAll(): void;
     watch(songId: string, sink: SongStatsSink): () => void;
 }
 
@@ -39,12 +38,6 @@ class SongStatsEvents implements ISongStatsEvents {
                 }
             }
         });
-    }
-
-    invalidateAll(): void {
-        for (const songId of this.#watches.keys()) {
-            this.invalidate(songId);
-        }
     }
 
     watch(songId: string, sink: SongStatsSink): () => void {

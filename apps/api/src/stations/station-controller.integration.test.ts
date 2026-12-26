@@ -8,20 +8,11 @@ import {
     SongLayerFactory,
     StationFactory,
 } from "@beets/common/testing";
-import { isString } from "lodash-es";
-import { once } from "node:events";
-import { describe, afterAll, beforeAll, expect, it } from "vitest";
-import { startPocketBase } from "../../../../pocketbase/test/pocketbase-test-server.mjs";
+import { describe, beforeAll, expect, it } from "vitest";
 import { StationSnapshotFactory } from "../../test/factories/index.js";
-import { createApp } from "../app.js";
+import { setUpTestApi } from "../../test/support/set-up-test-api.js";
 
-let fixture: Awaited<ReturnType<typeof startPocketBase>>;
-
-const runtimes: Awaited<ReturnType<typeof createApp>>[] = [];
-
-const servers: ReturnType<
-    Awaited<ReturnType<typeof createApp>>["app"]["listen"]
->[] = [];
+const api = setUpTestApi();
 
 let base: string;
 
@@ -29,67 +20,18 @@ const token = "local-station-authoring-test";
 
 const authoringStation = StationSnapshotFactory.build().station;
 
-async function app(writeToken?: string): Promise<string> {
-    const runtime = await createApp(
-        fixture.client,
-        (error) => {
-            throw error;
-        },
-        undefined,
-        { songWriteToken: writeToken }
-    );
-
-    runtimes.push(runtime);
-
-    const server = runtime.app.listen(0, "127.0.0.1");
-
-    servers.push(server);
-    await once(server, "listening");
-
-    const address = server.address();
-
-    if (address == null || isString(address)) {
-        throw new Error("Missing server port");
-    }
-
-    return `http://127.0.0.1:${address.port}`;
-}
-
 describe("StationController", () => {
     beforeAll(async () => {
-        fixture = await startPocketBase();
-
         const snapshot = StationSnapshotFactory.build();
-        const byId = new Map(snapshot.songs.map((song) => [song.id, song]));
 
-        for (const song of byId.values()) {
-            await fixture.client.collection("songs").create(song);
-        }
-
-        await fixture.client.collection("playlists").create(snapshot.playlist);
-        await fixture.client.collection("stations").create({
+        await api.createSongs(snapshot.songs);
+        await api.client.collection("playlists").create(snapshot.playlist);
+        await api.client.collection("stations").create({
             ...snapshot.station,
             playlist: snapshot.station.playlistId,
         });
-        base = await app(token);
+        base = await api.start({ songWriteToken: token });
     }, 15000);
-
-    afterAll(async () => {
-        for (const runtime of runtimes) {
-            await runtime.stop();
-        }
-
-        for (const server of servers) {
-            server.closeAllConnections();
-            await new Promise<void>((resolve, reject) =>
-                server.close((error) =>
-                    error != null ? reject(error) : resolve()
-                )
-            );
-        }
-
-        await fixture?.stop();
-    });
 
     it("serves database playlists in order and computes shared current-song timestamps", async () => {
         const snapshot: StationSnapshot = await fetch(
@@ -134,7 +76,7 @@ describe("StationController", () => {
             (response) => response.json()
         );
 
-        await fixture.client
+        await api.client
             .collection("playlists")
             .update(before.playlist.id, { songIds: [] });
         expect(
@@ -143,7 +85,7 @@ describe("StationController", () => {
             )
         ).toEqual(before);
 
-        const restarted = await app();
+        const restarted = await api.start();
         const empty: StationSnapshot = await fetch(
             restarted + ApiRoutes.station("test")
         ).then((response) => response.json());
@@ -157,13 +99,13 @@ describe("StationController", () => {
 
         expect(timing.position).toBeNull();
         // Restore the database without mutating either running API's snapshot.
-        await fixture.client
+        await api.client
             .collection("playlists")
             .update(before.playlist.id, { songIds: before.playlist.songIds });
     });
 
     it("resumes the same persisted rotation after an API restart", async () => {
-        const restarted = await app();
+        const restarted = await api.start();
         const snapshot = StationSnapshotFactory.build();
         const timing: StationPosition = await fetch(
             restarted + ApiRoutes.stationPosition("test")
@@ -204,14 +146,14 @@ describe("StationController", () => {
     it("requires the authoring token for station writes", async () => {
         expect((await saveStation(authoringStation, "wrong")).status).toBe(401);
 
-        const disabled = await app();
+        const disabled = await api.start();
 
         expect(
             (await saveStation(authoringStation, token, disabled)).status
         ).toBe(403);
         expect(
             (
-                await fixture.client
+                await api.client
                     .collection("stations")
                     .getOne(authoringStation.id)
             ).epochMs
@@ -279,7 +221,7 @@ describe("StationController", () => {
             ).status
         ).toBe(400);
         await expect(
-            fixture.client.collection("stations").getOne("station00000003")
+            api.client.collection("stations").getOne("station00000003")
         ).rejects.toMatchObject({ status: 404 });
     });
 
@@ -319,13 +261,13 @@ describe("StationController", () => {
                 type: "audio/mpeg",
             });
 
-        await fixture.client.collection("samples").create({
+        await api.client.collection("samples").create({
             audio: audio(),
             id: sample.id,
             metadata: sample.metadata,
             name: sample.name,
         });
-        await fixture.client.collection("samples").create({
+        await api.client.collection("samples").create({
             audio: audio(),
             metadata: { duration: -1 },
             name: "unrelated-invalid",
@@ -353,9 +295,9 @@ describe("StationController", () => {
             slug: "referenced-samples",
         });
 
-        await fixture.client.collection("songs").create(song);
-        await fixture.client.collection("playlists").create(playlist);
-        await fixture.client
+        await api.client.collection("songs").create(song);
+        await api.client.collection("playlists").create(playlist);
+        await api.client
             .collection("stations")
             .create({ ...station, playlist: playlist.id });
 
@@ -372,11 +314,11 @@ describe("StationController", () => {
 
         expect(await snapshot.json()).toEqual(expected);
 
-        await fixture.client
+        await api.client
             .collection("samples")
             .update(sample.id, { metadata: { duration: -1 } });
 
-        const malformed = await app();
+        const malformed = await api.start();
 
         expect(
             (await fetch(malformed + ApiRoutes.station(station.slug))).status
@@ -388,9 +330,9 @@ describe("StationController", () => {
             )
         ).toEqual(expected);
 
-        await fixture.client.collection("samples").delete(sample.id);
+        await api.client.collection("samples").delete(sample.id);
 
-        const missing = await app();
+        const missing = await api.start();
 
         expect(
             (await fetch(missing + ApiRoutes.station(station.slug))).status

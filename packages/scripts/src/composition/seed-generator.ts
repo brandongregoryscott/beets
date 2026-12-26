@@ -128,10 +128,6 @@ class SeedGenerator {
      * Every (key, mode) pair, resolved through MusicTheory because it rewrites
      * some spellings.
      */
-    static tonalities(): Tonality[] {
-        return TONALITIES;
-    }
-
     /** The tonalities a station's loops can serve, by parent scale. */
     static tonalitiesFor(
         library: Record<string, PreparedSample>,

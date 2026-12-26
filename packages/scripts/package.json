@@ -15,21 +15,13 @@
         }
     },
     "scripts": {
-        "prep:samples": "node bin/run.js prep-samples",
-        "fix:mono": "node bin/run.js fix-mono",
-        "make:placeholder-kit": "node bin/run.js make-placeholder-kit",
-        "generate:songs": "node bin/run.js generate-songs",
-        "upload:samples": "node bin/run.js upload-samples",
-        "configure:station": "node bin/run.js configure-station",
         "build": "tsc --noEmit",
         "typecheck": "tsc --noEmit",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
         "test": "vitest run --project unit",
         "test:integration": "vitest run --project integration",
-        "test:watch": "vitest --watch --project unit",
-        "content:export": "node bin/run.js export-content",
-        "content:import": "node bin/run.js import-content"
+        "test:watch": "vitest --watch --project unit"
     },
     "dependencies": {
         "@beets/common": "*",

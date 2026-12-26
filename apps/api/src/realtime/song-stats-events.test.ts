@@ -18,7 +18,8 @@ describe("SongStatsEvents", () => {
 
         expect(first).toHaveBeenCalledTimes(1);
         expect(second).not.toHaveBeenCalled();
-        events.invalidateAll();
+        events.invalidate("first");
+        events.invalidate("second");
         leave();
         await Promise.resolve();
         expect(first).toHaveBeenCalledTimes(1);

@@ -7,7 +7,6 @@ import PocketBase, { BaseAuthStore } from "pocketbase";
 import { err, ok } from "true-myth/result";
 import Task, { fromResult, tryOrElse } from "true-myth/task";
 import type { RuntimeConfig } from "../config/api-config.js";
-import type { FeedError } from "../realtime/pocketbase-change-feed.js";
 import type { PolicyError } from "../song-stats/feedback-policy.js";
 import type { DependencyError } from "./pocketbase-session.js";
 import { createApp } from "../app.js";
@@ -22,7 +21,6 @@ type ServerError =
     | { cause: unknown; kind: "startup-failed" }
     | { kind: "server-stopped" }
     | DependencyError
-    | FeedError
     | PolicyError;
 
 /** Owns both HTTP listeners and all background work for one application instance. */
@@ -83,8 +81,7 @@ class ApiServer {
             this.#running &&
             this.#stopping == null &&
             this.#healthy &&
-            this.client.authStore.isValid &&
-            (this.#runtime?.services.feed.isReady ?? false)
+            this.client.authStore.isValid
         );
     }
 
@@ -168,35 +165,18 @@ class ApiServer {
         );
         this.#abort.signal.throwIfAborted();
 
-        const initializing = createApp(
-            this.client,
-            (cause, context) => {
-                // HTTP failures are already logged with their request context.
-                if (context == null) {
-                    this.logger.error(
-                        { err: cause, event: "unexpected-request-error" },
-                        "unexpected-request-error"
-                    );
-                }
-            },
-            (state) =>
-                this.logger.info(
-                    { event: "pocketbase-feed", ready: state.ready },
-                    "pocketbase-feed"
-                ),
-            {
-                feedback: policy.value,
-                isReady: () => this.isReady,
-                localAuthoring: this.config.localAuthoring,
-                logger: this.logger,
-                songWriteToken: this.config.songWriteToken,
-                trustProxy: this.config.trustProxy,
-            }
-        );
+        const initializing = createApp(this.client, {
+            feedback: policy.value,
+            isReady: () => this.isReady,
+            localAuthoring: this.config.localAuthoring,
+            logger: this.logger,
+            songWriteToken: this.config.songWriteToken,
+            trustProxy: this.config.trustProxy,
+        });
         const runtime = await this.#wait(
             initializing.then(async (runtime) => {
                 // Nest initialization can finish after startup was cancelled.
-                // Release that container before it can start a feed or listener.
+                // Release that container before it can start a listener.
                 if (this.#abort.signal.aborted) {
                     await runtime.stop();
                     this.#abort.signal.throwIfAborted();
@@ -207,13 +187,6 @@ class ApiServer {
         );
 
         this.#runtime = runtime;
-
-        const feed = await this.#wait(runtime.start());
-
-        if (feed.isErr) {
-            return err(feed.error);
-        }
-
         this.#abort.signal.throwIfAborted();
         this.#server = runtime.nest.getHttpServer();
         this.#metricsServer = createServer(runtime.services.metrics.app);

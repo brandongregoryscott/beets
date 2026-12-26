@@ -156,10 +156,6 @@ class DrumProfiles {
     ): RoleProfile | undefined {
         return profile.roles[role] ?? profile.roles[DrumRoles.Percussion];
     }
-
-    static get names(): string[] {
-        return Object.keys(GENRE_PROFILES);
-    }
 }
 
 export { DrumProfiles };

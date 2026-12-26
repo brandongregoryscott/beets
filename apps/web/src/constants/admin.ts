@@ -19,12 +19,16 @@ const ADMIN_SECTIONS = [
         title: "Samples",
         to: Sitemap.Samples,
     },
-    {
-        description:
-            "Explore typography, controls and feedback in the component gallery.",
-        title: "Components",
-        to: Sitemap.ComponentGallery,
-    },
+    ...(import.meta.env.DEV
+        ? [
+              {
+                  description:
+                      "Explore typography, controls and feedback in the component gallery.",
+                  title: "Components",
+                  to: Sitemap.ComponentGallery,
+              },
+          ]
+        : []),
 ] as const;
 
 // eslint-disable-next-line collation/export-matches-filename

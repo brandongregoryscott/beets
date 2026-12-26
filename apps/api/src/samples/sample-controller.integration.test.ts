@@ -1,16 +1,8 @@
 import { ApiRoutes } from "@beets/common";
-import { SampleFactory } from "@beets/common/testing";
-import { isString } from "lodash-es";
-import { once } from "node:events";
-import { describe, afterAll, beforeAll, expect, it } from "vitest";
-import { startPocketBase } from "../../../../pocketbase/test/pocketbase-test-server.mjs";
-import { createApp } from "../app.js";
+import { describe, beforeAll, expect, it } from "vitest";
+import { setUpTestApi } from "../../test/support/set-up-test-api.js";
 
-let fixture: Awaited<ReturnType<typeof startPocketBase>>;
-
-let runtime: Awaited<ReturnType<typeof createApp>>;
-
-let server: ReturnType<typeof runtime.app.listen>;
+const api = setUpTestApi();
 
 let base: string;
 
@@ -20,53 +12,9 @@ const token = "test-local-authoring-token";
 
 describe("SampleController", () => {
     beforeAll(async () => {
-        fixture = await startPocketBase();
-
-        const sample = await fixture.client.collection("samples").create({
-            audio: new File(
-                [new Uint8Array([0xff, 0xfb, 0x90, 0x00])],
-                "kick.mp3",
-                { type: "audio/mpeg" }
-            ),
-            metadata: SampleFactory.build().metadata,
-            name: "test/drums/kick",
-        });
-
-        sampleId = sample.id;
-        runtime = await createApp(
-            fixture.client,
-            (error) => {
-                throw error;
-            },
-            undefined,
-            { songWriteToken: token }
-        );
-        server = runtime.app.listen(0, "127.0.0.1");
-        await once(server, "listening");
-
-        const address = server.address();
-
-        if (address == null || isString(address)) {
-            throw new Error("Missing HTTP port");
-        }
-
-        base = `http://127.0.0.1:${address.port}`;
+        sampleId = await api.createSample();
+        base = await api.start({ songWriteToken: token });
     }, 15_000);
-
-    afterAll(async () => {
-        await runtime?.stop();
-
-        if (server != null) {
-            server.closeAllConnections();
-            await new Promise<void>((resolve, reject) =>
-                server.close((error) =>
-                    error != null ? reject(error) : resolve()
-                )
-            );
-        }
-
-        await fixture?.stop();
-    });
 
     it("returns API-relative audio URLs without exposing the private PocketBase origin", async () => {
         const samples = await fetch(base + ApiRoutes.Samples).then((response) =>
@@ -74,7 +22,7 @@ describe("SampleController", () => {
         );
 
         expect(samples[0].audioUrl).toBe(ApiRoutes.sampleAudio(sampleId));
-        expect(samples[0].audioUrl).not.toContain(fixture.url);
+        expect(samples[0].audioUrl).not.toContain(api.pocketbaseUrl);
     });
 
     it("preserves byte ranges, HEAD and missing-file responses through the Express proxy", async () => {

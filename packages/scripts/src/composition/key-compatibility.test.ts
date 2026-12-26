@@ -1,4 +1,3 @@
-import { sortBy } from "lodash-es";
 import { describe, expect, it } from "vitest";
 import { KeyCompatibility } from "./key-compatibility.ts";
 
@@ -143,36 +142,6 @@ describe("KeyCompatibility", () => {
                     { key: "C", mode: "major" }
                 )
             ).toBeNull();
-        });
-    });
-
-    describe("relatives", () => {
-        it("lists the modes that share a track's notes", () => {
-            const result = sortBy(
-                KeyCompatibility.relatives({
-                    key: "C",
-                    mode: "major",
-                }).map(
-                    (tonality) =>
-                        `${String(tonality.key)} ${String(tonality.mode)}`
-                )
-            );
-
-            expect(result).toEqual([
-                "A minor",
-                "B locrian",
-                "C major",
-                "D dorian",
-                "E phrygian",
-                "F lydian",
-                "G mixolydian",
-            ]);
-        });
-
-        it("is empty for a tonality it cannot place", () => {
-            expect(
-                KeyCompatibility.relatives({ key: null, mode: null })
-            ).toEqual([]);
         });
     });
 });

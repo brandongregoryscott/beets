@@ -130,14 +130,6 @@ export function planValidation(
     });
 
     const migrationsChanged = changedUnder("pocketbase/migrations/");
-    // The API's configure-station integration test launches the scripts workspace CLI.
-    const stationCliChanged =
-        changed(
-            "packages/scripts/package.json",
-            "packages/scripts/bin/run.js",
-            "packages/scripts/src/configure-station.ts",
-            "packages/scripts/src/content/pocketbase.ts"
-        ) || changedUnder("packages/scripts/src/cli/");
     const integration = workspaces
         .filter(
             (workspace) =>
@@ -146,8 +138,7 @@ export function planValidation(
                     (migrationsChanged &&
                         ["@beets/api", "@beets/scripts"].includes(
                             workspace.name
-                        )) ||
-                    (stationCliChanged && workspace.name === "@beets/api"))
+                        )))
         )
         .map(({ name }) => name)
         .join(" ");

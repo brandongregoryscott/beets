@@ -52,11 +52,5 @@ describe("Ffmpeg", () => {
 
             expect(args[args.indexOf("-write_xing") + 1]).toBe("1");
         });
-
-        it("allows an explicit bitrate override", () => {
-            const args = Ffmpeg.renderArgs({ ...options, bitrate: "256k" });
-
-            expect(args[args.indexOf("-b:a") + 1]).toBe("256k");
-        });
     });
 });

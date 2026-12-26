@@ -17,10 +17,8 @@ class CoreUtils {
     }
 
     /** Returns a quasi-random number between min-max based on given seed number */
-    static randomFromInterval(min: number, max: number, seed?: number) {
-        const randomNumber = seed != null ? this.random(seed) : Math.random();
-
-        return Math.floor(randomNumber * (max - min + 1) + min);
+    static randomFromInterval(min: number, max: number, seed: number) {
+        return Math.floor(this.random(seed) * (max - min + 1) + min);
     }
 }
 

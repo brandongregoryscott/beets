@@ -1,12 +1,12 @@
 import type { Server } from "node:http";
 import { ApiRoutes } from "@beets/common";
-import { isString } from "lodash-es";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import Task from "true-myth/task";
 import { describe, afterEach, expect, it, vi } from "vitest";
 import { MockSampleService } from "../../test/mocks/index.js";
 import { createControllerTestApp } from "../../test/support/create-controller-test-app.js";
+import { listeningUrl } from "../../test/support/start-test-app.js";
 import { SampleController } from "./sample-controller.js";
 import { SampleService } from "./sample-service.js";
 
@@ -23,7 +23,7 @@ describe("SampleController", () => {
     });
 
     async function listen(server: Server) {
-        await once(server, "listening");
+        const url = await listeningUrl(server);
 
         cleanups.push(async () => {
             const closed = once(server, "close");
@@ -33,13 +33,7 @@ describe("SampleController", () => {
             await closed;
         });
 
-        const address = server.address();
-
-        if (address == null || isString(address)) {
-            throw new Error("No server port");
-        }
-
-        return `http://127.0.0.1:${address.port}`;
+        return url;
     }
 
     /** Proxies a file whose last chunk waits for release. */

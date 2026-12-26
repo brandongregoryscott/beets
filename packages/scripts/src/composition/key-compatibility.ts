@@ -21,9 +21,6 @@ const MODE_OFFSETS: Record<string, number> = {
     phrygian: 4,
 };
 
-/** Spelled the way prep and MusicTheory spell keys. */
-const NOTES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-
 /**
  * Compares tonalities by parent scale, so an A minor loop fits a C major track.
  */
@@ -59,22 +56,6 @@ class KeyCompatibility {
         }
 
         return (((chroma - offset) % 12) + 12) % 12;
-    }
-
-    /** Every tonality that shares a parent scale with the given one. */
-    static relatives(track: Tonality): Tonality[] {
-        const parent = KeyCompatibility.parentMajor(track);
-
-        if (parent == null) {
-            return [];
-        }
-
-        return Object.entries(MODE_OFFSETS)
-            .filter(([mode]) => mode !== "ionian" && mode !== "aeolian")
-            .map(([mode, offset]) => ({
-                key: NOTES[(parent + offset) % 12],
-                mode,
-            }));
     }
 
     /**

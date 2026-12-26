@@ -1,6 +1,5 @@
-import { EventSource } from "eventsource";
 import PocketBase from "pocketbase";
-import { describe, afterAll, beforeAll, expect, it, vi } from "vitest";
+import { describe, afterAll, beforeAll, expect, it } from "vitest";
 import { startPocketBase } from "../../../../pocketbase/test/pocketbase-test-server.mjs";
 import { SongStatsStore } from "./song-stats-store.js";
 
@@ -8,13 +7,11 @@ let fixture: Awaited<ReturnType<typeof startPocketBase>>;
 
 describe("SongStatsStore", () => {
     beforeAll(async () => {
-        vi.stubGlobal("EventSource", EventSource);
         fixture = await startPocketBase();
     }, 15_000);
 
     afterAll(async () => {
         await fixture?.stop();
-        vi.unstubAllGlobals();
     });
 
     it.each([false, true])(
@@ -77,54 +74,6 @@ describe("SongStatsStore", () => {
         const result = await new SongStatsStore(offline).get("missing");
 
         expect(result.isErr && result.error.kind).toBe("storage-unavailable");
-    });
-
-    it("delivers committed transaction and admin create/update/delete events", async () => {
-        const changes: string[] = [];
-        const unsubscribe = await fixture.client
-            .collection("songStats")
-            .subscribe("*", (event) => {
-                if (
-                    event.record.songId === "feed-track" ||
-                    event.record.songId === "renamed-track"
-                ) {
-                    changes.push(`${event.action}:${event.record.songId}`);
-                }
-            });
-
-        try {
-            const store = new SongStatsStore(fixture.client);
-
-            expect((await store.increment("feed-track", "like")).isOk).toBe(
-                true
-            );
-            await vi.waitFor(() =>
-                expect(changes).toContain("create:feed-track")
-            );
-
-            const record = await fixture.client
-                .collection("songStats")
-                .getFirstListItem("songId = 'feed-track'");
-
-            await fixture.client
-                .collection("songStats")
-                .update(record.id, { likes: 12, songId: "renamed-track" });
-            await vi.waitFor(() =>
-                expect(changes).toContain("update:renamed-track")
-            );
-            expect(
-                await store
-                    .get("renamed-track")
-                    .toPromise()
-                    .then((result) => result.isOk && result.value.likes)
-            ).toBe(12);
-            await fixture.client.collection("songStats").delete(record.id);
-            await vi.waitFor(() =>
-                expect(changes).toContain("delete:renamed-track")
-            );
-        } finally {
-            await unsubscribe();
-        }
     });
 
     it("denies anonymous creation and batch updates through collection rules", async () => {

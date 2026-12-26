@@ -1,19 +1,10 @@
 import type { Playlist, StationSnapshot } from "@beets/common";
 import { ApiRoutes } from "@beets/common";
-import { isString } from "lodash-es";
-import { once } from "node:events";
-import { describe, afterAll, beforeAll, expect, it } from "vitest";
-import { startPocketBase } from "../../../../pocketbase/test/pocketbase-test-server.mjs";
-import { createApp } from "../../src/app.js";
+import { describe, beforeAll, expect, it } from "vitest";
 import { StationSnapshotFactory } from "../factories/index.js";
+import { putDocument, setUpTestApi } from "../support/set-up-test-api.js";
 
-let fixture: Awaited<ReturnType<typeof startPocketBase>>;
-
-const runtimes: Awaited<ReturnType<typeof createApp>>[] = [];
-
-const servers: ReturnType<
-    Awaited<ReturnType<typeof createApp>>["app"]["listen"]
->[] = [];
+const api = setUpTestApi();
 
 let base: string;
 
@@ -30,76 +21,16 @@ const station = {
     slug: "authoring",
 };
 
-async function app(writeToken?: string) {
-    const runtime = await createApp(fixture.client, () => {}, undefined, {
-        songWriteToken: writeToken,
-    });
-
-    runtimes.push(runtime);
-
-    const server = runtime.app.listen(0, "127.0.0.1");
-
-    servers.push(server);
-    await once(server, "listening");
-
-    const address = server.address();
-
-    if (address == null || isString(address)) {
-        throw new Error("Missing HTTP port");
-    }
-
-    return `http://127.0.0.1:${address.port}`;
-}
-
 describe("SongController, PlaylistController and StationController", () => {
     beforeAll(async () => {
-        fixture = await startPocketBase();
+        await api.createSongs(snapshot.songs);
 
-        for (const song of new Map(
-            snapshot.songs.map((entry) => [entry.id, entry])
-        ).values()) {
-            await fixture.client.collection("songs").create(song);
-        }
-
-        await fixture.client.collection("playlists").create(playlist);
-        await fixture.client
+        await api.client.collection("playlists").create(playlist);
+        await api.client
             .collection("stations")
             .create({ ...station, playlist: playlist.id });
-        base = await app(token);
+        base = await api.start({ songWriteToken: token });
     }, 15000);
-
-    afterAll(async () => {
-        for (const runtime of runtimes) {
-            await runtime.stop();
-        }
-
-        for (const server of servers) {
-            server.closeAllConnections();
-            await new Promise<void>((resolve, reject) =>
-                server.close((error) =>
-                    error != null ? reject(error) : resolve()
-                )
-            );
-        }
-
-        await fixture?.stop();
-    });
-
-    function save(
-        path: string,
-        body: unknown,
-        authoringToken = token,
-        origin = base
-    ) {
-        return fetch(origin + path, {
-            body: JSON.stringify(body),
-            headers: {
-                Authorization: `Bearer ${authoringToken}`,
-                "Content-Type": "application/json",
-            },
-            method: "PUT",
-        });
-    }
 
     it("exposes saved reordering immediately to admin reads while keeping the running broadcast consistent until restart", async () => {
         // Capture the running broadcast before editing its persisted content.
@@ -114,17 +45,27 @@ describe("SongController, PlaylistController and StationController", () => {
         order.push(snapshot.songs[1].id);
         expect(
             (
-                await save(ApiRoutes.savePlaylist(playlist.id), {
-                    ...playlist,
-                    songIds: order,
-                })
+                await putDocument(
+                    base + ApiRoutes.savePlaylist(playlist.id),
+                    {
+                        ...playlist,
+                        songIds: order,
+                    },
+                    token
+                )
             ).status
         ).toBe(200);
 
         const changed = { ...station, epochMs: Date.now() - 1000 };
 
         expect(
-            (await save(ApiRoutes.saveStation(station.id), changed)).status
+            (
+                await putDocument(
+                    base + ApiRoutes.saveStation(station.id),
+                    changed,
+                    token
+                )
+            ).status
         ).toBe(200);
 
         const listed: Playlist[] = await fetch(base + ApiRoutes.Playlists).then(
@@ -140,7 +81,7 @@ describe("SongController, PlaylistController and StationController", () => {
         expect(running.playlist.songIds).toEqual(playlist.songIds);
         expect(running.station.epochMs).toBe(station.epochMs);
 
-        const restarted = await app(token);
+        const restarted = await api.start({ songWriteToken: token });
         const active = await fetch(
             restarted + ApiRoutes.station(station.id)
         ).then((response) => response.json());
@@ -149,10 +90,14 @@ describe("SongController, PlaylistController and StationController", () => {
         expect(active.station.epochMs).toBe(changed.epochMs);
         expect(
             (
-                await save(ApiRoutes.savePlaylist(playlist.id), {
-                    ...playlist,
-                    songIds: [],
-                })
+                await putDocument(
+                    base + ApiRoutes.savePlaylist(playlist.id),
+                    {
+                        ...playlist,
+                        songIds: [],
+                    },
+                    token
+                )
             ).status
         ).toBe(200);
     });
