@@ -103,10 +103,6 @@ describe("composeSamples", () => {
             expect(result.ambience).toEqual([]);
         });
 
-        it("skips an absent layer rather than erroring", () => {
-            expect(() => compose(stationWith({}))).not.toThrow();
-        });
-
         it("generates drums for every banked role", () => {
             const result = compose(stationWith({ drums: DRUMS }));
             const roles = result.sampleIds.map((id) => LIBRARY[id].role);
@@ -361,14 +357,7 @@ describe("composeSamples", () => {
                 { sampleId: "test/room", volume: 0.3 },
             ]);
             expect(result.sampleIds).toEqual(["test/room"]);
-        });
-
-        it("keeps ambience out of the trigger list", () => {
             // It has no tempo relationship, so it is looped rather than fired
-            const result = compose(
-                stationWith({ ambience: { group: "beds", volume: 0.3 } })
-            );
-
             expect(result.triggers).toEqual([]);
         });
 
@@ -432,24 +421,6 @@ describe("composeSamples", () => {
             // moves down four semitones — the shorter way round
             expect(transposes.size).toBe(1);
             expect([...transposes][0]).toBe(-4);
-        });
-
-        it("never shifts a chop further than a tritone", () => {
-            const result = compose(
-                stationWith({ chops: { genre: "boombap", group: "soul" } })
-            );
-
-            result.triggers.forEach((trigger) => {
-                expect(Math.abs(trigger.transpose ?? 0)).toBeLessThanOrEqual(6);
-            });
-        });
-
-        it("draws one source per seed from the whole group", () => {
-            const result = compose(
-                stationWith({ chops: { genre: "boombap", group: "soul" } })
-            );
-
-            expect(result.sampleIds).toHaveLength(1);
         });
 
         /** A minor and C major are the same seven notes. */

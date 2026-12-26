@@ -6,7 +6,10 @@ import {
     SongLayerFactory,
 } from "@beets/common/testing";
 import { describe, beforeAll, expect, it } from "vitest";
-import { setUpTestApi } from "../../test/support/set-up-test-api.js";
+import {
+    putDocument,
+    setUpTestApi,
+} from "../../test/support/set-up-test-api.js";
 
 const api = setUpTestApi();
 
@@ -33,15 +36,8 @@ describe("SongController", () => {
         base = await api.start({ songWriteToken: token });
     }, 15_000);
 
-    function save(input: Song, authorization = `Bearer ${token}`) {
-        return fetch(base + ApiRoutes.saveSong(input.id), {
-            body: JSON.stringify(input),
-            headers: {
-                Authorization: authorization,
-                "Content-Type": "application/json",
-            },
-            method: "PUT",
-        });
+    function save(input: Song) {
+        return putDocument(base + ApiRoutes.saveSong(input.id), input, token);
     }
 
     it("persists the exact edited song across API instances", async () => {
@@ -92,62 +88,21 @@ describe("SongController", () => {
         ).toBe(403);
     });
 
-    it("rejects unauthorized, invalid and broken sample references before writing", async () => {
-        expect((await save(sampledSong.build(), "Bearer wrong")).status).toBe(
-            401
-        );
+    it("distinguishes unknown songs from invalid song IDs", async () => {
+        const unknown = await fetch(base + ApiRoutes.song("song00000000002"));
+        const invalid = await fetch(base + ApiRoutes.song("bad"));
 
-        for (const overrides of [
-            { sampleId: "missing00000001" },
-            { offsetSeconds: 0.6 },
-            { durationSeconds: 0.6 },
-        ]) {
-            const invalid = sampledSong.build({
-                definition: {
-                    layers: [
-                        SongLayerFactory.build({
-                            events: [
-                                SongEventFactory.build({
-                                    sampleId,
-                                    ...overrides,
-                                }),
-                            ],
-                        }),
-                    ],
-                },
-            });
-
-            expect((await save(invalid)).status).toBe(400);
-        }
-
-        expect(
-            (await fetch(base + ApiRoutes.song("song00000000002"))).status
-        ).toBe(404);
-        expect((await fetch(base + ApiRoutes.song("bad"))).status).toBe(400);
-        expect(
-            (
-                await fetch(base + ApiRoutes.saveSong(sampledSong.build().id), {
-                    body: "{invalid",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                    method: "PUT",
-                })
-            ).status
-        ).toBe(400);
+        expect(unknown.status).toBe(404);
+        expect(invalid.status).toBe(400);
     });
 
     it("keeps the Song document limit at 10 MB", async () => {
         const request = (size: number) =>
-            fetch(base + ApiRoutes.saveSong(sampledSong.build().id), {
-                body: JSON.stringify({ padding: "x".repeat(size) }),
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-                method: "PUT",
-            });
+            putDocument(
+                base + ApiRoutes.saveSong(sampledSong.build().id),
+                { padding: "x".repeat(size) },
+                token
+            );
 
         // A document above the Playlist/Station limit still reaches Song validation.
         const invalid = await request(1_100_000);

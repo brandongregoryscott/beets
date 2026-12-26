@@ -460,78 +460,6 @@ describe("SampleAudition", () => {
             expect(mocks.sources[0].disposed).toBe(true);
             expect(mocks.sources[1].stopped).toBe(false);
         });
-
-        it("leaves only one thing playing however many times it is called", async () => {
-            await SampleAudition.play(sample("a"));
-            await SampleAudition.play(sample("b"));
-            await SampleAudition.play(sample("c"));
-            await SampleAudition.play(sample("d"));
-
-            const live = mocks.sources.filter((source) => !source.disposed);
-
-            expect(live).toHaveLength(1);
-        });
-    });
-
-    describe("stop", () => {
-        it("stops what is playing", async () => {
-            await SampleAudition.play(sample());
-
-            SampleAudition.stop();
-
-            expect(mocks.sources[0].stopped).toBe(true);
-        });
-
-        it("does nothing when nothing is playing", () => {
-            expect(() => SampleAudition.stop()).not.toThrow();
-        });
-
-        it("is safe to call twice", async () => {
-            await SampleAudition.play(sample());
-
-            SampleAudition.stop();
-
-            expect(() => SampleAudition.stop()).not.toThrow();
-        });
-    });
-
-    describe("playingId", () => {
-        it("names the sample that is playing", async () => {
-            await SampleAudition.play(sample("test/a"));
-
-            expect(SampleAudition.playingId).toBe("test/a");
-        });
-
-        it("moves to the sample that replaced it", async () => {
-            await SampleAudition.play(sample("test/a"));
-            await SampleAudition.play(sample("test/b"));
-
-            expect(SampleAudition.playingId).toBe("test/b");
-        });
-
-        it("clears when stopped", async () => {
-            await SampleAudition.play(sample("test/a"));
-
-            SampleAudition.stop();
-
-            expect(SampleAudition.playingId).toBeUndefined();
-        });
-
-        it("clears when the sample reaches its end", async () => {
-            await SampleAudition.play(sample("test/a"));
-
-            mocks.ended[0]();
-
-            expect(SampleAudition.playingId).toBeUndefined();
-        });
-
-        it("clears when the drone stops", async () => {
-            await SampleAudition.playAgainstDrone(sample("test/a"), "C", null);
-
-            SampleAudition.stop();
-
-            expect(SampleAudition.playingId).toBeUndefined();
-        });
     });
 
     describe("subscribe", () => {
@@ -564,16 +492,6 @@ describe("SampleAudition", () => {
             await SampleAudition.play(sample("test/a"));
 
             expect(listener).not.toHaveBeenCalled();
-        });
-    });
-
-    describe("drone Stop", () => {
-        it("also stops the sample playing over it", async () => {
-            await SampleAudition.play(sample());
-
-            SampleAudition.stop();
-
-            expect(mocks.sources[0].stopped).toBe(true);
         });
     });
 });

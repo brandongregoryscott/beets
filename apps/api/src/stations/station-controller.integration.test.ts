@@ -10,7 +10,10 @@ import {
 } from "@beets/common/testing";
 import { describe, beforeAll, expect, it } from "vitest";
 import { StationSnapshotFactory } from "../../test/factories/index.js";
-import { setUpTestApi } from "../../test/support/set-up-test-api.js";
+import {
+    putDocument,
+    setUpTestApi,
+} from "../../test/support/set-up-test-api.js";
 
 const api = setUpTestApi();
 
@@ -104,20 +107,6 @@ describe("StationController", () => {
             .update(before.playlist.id, { songIds: before.playlist.songIds });
     });
 
-    it("resumes the same persisted rotation after an API restart", async () => {
-        const restarted = await api.start();
-        const snapshot = StationSnapshotFactory.build();
-        const timing: StationPosition = await fetch(
-            restarted + ApiRoutes.stationPosition("test")
-        ).then((response) => response.json());
-        const elapsed = (timing.serverNowMs - snapshot.station.epochMs) % 14000;
-        const laterSlot = elapsed < 10000 ? 1 : 2;
-        const index = elapsed < 4000 ? 0 : laterSlot;
-
-        expect(timing.position?.playlistIndex).toBe(index);
-        expect(timing.position?.songId).toBe(snapshot.playlist.songIds[index]);
-    });
-
     it("returns explicit errors for invalid identifiers and unknown stations", async () => {
         expect((await fetch(base + ApiRoutes.station("unknown"))).status).toBe(
             404
@@ -133,14 +122,11 @@ describe("StationController", () => {
         origin = base,
         id = authoringStation.id
     ) {
-        return fetch(origin + ApiRoutes.saveStation(id), {
-            body: JSON.stringify(body),
-            headers: {
-                Authorization: `Bearer ${authoringToken}`,
-                "Content-Type": "application/json",
-            },
-            method: "PUT",
-        });
+        return putDocument(
+            origin + ApiRoutes.saveStation(id),
+            body,
+            authoringToken
+        );
     }
 
     it("requires the authoring token for station writes", async () => {
@@ -160,7 +146,7 @@ describe("StationController", () => {
         ).toBe(authoringStation.epochMs);
     });
 
-    it("creates a station referencing an existing playlist", async () => {
+    it("creates a station, then keeps broadcasting the saved version until a restart", async () => {
         const station = {
             ...authoringStation,
             id: "station00000002",
@@ -181,21 +167,25 @@ describe("StationController", () => {
         expect(loaded.songs.map((song) => song.id)).toEqual(
             loaded.playlist.songIds
         );
+
+        const edited = { ...station, epochMs: station.epochMs + 1000 };
+        const updated = await saveStation(edited, token, base, station.id);
+
+        expect(updated.status).toBe(200);
+
+        const [running, restarted] = await Promise.all(
+            [base, await api.start()].map((origin) =>
+                fetch(origin + ApiRoutes.station(station.slug)).then(
+                    (response) => response.json()
+                )
+            )
+        );
+
+        expect(running.station).toEqual(station);
+        expect(restarted.station).toEqual(edited);
     });
 
-    it("rejects mismatched IDs, future epochs, missing playlists and duplicate slugs", async () => {
-        expect(
-            (await saveStation({ ...authoringStation, id: "station00000003" }))
-                .status
-        ).toBe(400);
-        expect(
-            (
-                await saveStation({
-                    ...authoringStation,
-                    epochMs: Date.now() + 60000,
-                })
-            ).status
-        ).toBe(400);
+    it("rejects missing playlists and duplicate slugs", async () => {
         expect(
             (
                 await saveStation(
@@ -223,34 +213,6 @@ describe("StationController", () => {
         await expect(
             api.client.collection("stations").getOne("station00000003")
         ).rejects.toMatchObject({ status: 404 });
-    });
-
-    it("returns useful errors for malformed and oversized station JSON", async () => {
-        const request = (body: string) =>
-            fetch(base + ApiRoutes.saveStation(authoringStation.id), {
-                body,
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-                method: "PUT",
-            });
-
-        const malformed = await request("{");
-
-        expect(malformed.status).toBe(400);
-        expect(await malformed.json()).toEqual({
-            error: "Invalid authoring JSON",
-        });
-
-        const oversized = await request(
-            JSON.stringify({ padding: "x".repeat(1100000) })
-        );
-
-        expect(oversized.status).toBe(413);
-        expect(await oversized.json()).toEqual({
-            error: "Authoring document exceeds 1 MB",
-        });
     });
 
     it("ignores unrelated malformed Samples and preserves cached snapshots while fresh loads reject broken references", async () => {

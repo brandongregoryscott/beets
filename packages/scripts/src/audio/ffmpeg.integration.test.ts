@@ -12,7 +12,8 @@ const available =
 
 let directory: string;
 
-describe.skipIf(!available)("MP3 round trip", () => {
+// CI must run these, so a missing ffmpeg fails there instead of skipping.
+describe.skipIf(!available && process.env.CI == null)("MP3 round trip", () => {
     beforeEach(async () => {
         directory = await mkdtemp(join(tmpdir(), "mp3-round-trip-"));
     });

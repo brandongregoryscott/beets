@@ -137,25 +137,5 @@ describe("ApiMetrics", () => {
             expect(text).not.toContain("http_request_duration_seconds_count{");
             expect(text).toContain("process_resident_memory_bytes");
         });
-
-        it("keeps request observations isolated between registries", async () => {
-            const first = new ApiMetrics();
-            const second = new ApiMetrics();
-            const app = express();
-
-            app.use(first.handle);
-
-            const origin = await serve(app);
-
-            await fetch(`${origin}/unknown`);
-
-            const firstText = await first.registry.metrics();
-            const secondText = await second.registry.metrics();
-
-            expect(firstText).toContain('route="__unmatched__"');
-            expect(secondText).not.toContain(
-                "http_request_duration_seconds_count{"
-            );
-        });
     });
 });

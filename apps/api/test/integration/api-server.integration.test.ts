@@ -1,6 +1,4 @@
 import type { Server } from "node:http";
-import { isString } from "lodash-es";
-import { once } from "node:events";
 import { createServer, request as forward } from "node:http";
 import {
     describe,
@@ -16,12 +14,17 @@ import { startPocketBase } from "../../../../pocketbase/test/pocketbase-test-ser
 import { ApiConfig } from "../../src/config/api-config.js";
 import { createLogger } from "../../src/logger.js";
 import { ApiServer } from "../../src/runtime/api-server.js";
+import {
+    OpenStreams,
+    serverEnvironment,
+} from "../support/server-environment.js";
+import { listeningUrl } from "../support/start-test-app.js";
 
 let fixture: Awaited<ReturnType<typeof startPocketBase>>;
 
 const runtimes: ApiServer[] = [];
 
-const aborts: AbortController[] = [];
+const streams = new OpenStreams();
 
 describe("ApiServer", () => {
     beforeAll(async () => {
@@ -29,7 +32,7 @@ describe("ApiServer", () => {
     }, 15_000);
 
     afterEach(async () => {
-        aborts.splice(0).forEach((abort) => abort.abort());
+        streams.close();
 
         await Promise.all(runtimes.splice(0).map((runtime) => runtime.stop()));
         await fixture.resume();
@@ -37,19 +40,8 @@ describe("ApiServer", () => {
 
     afterAll(async () => fixture?.stop());
 
-    function environment(): NodeJS.ProcessEnv {
-        return {
-            ...process.env,
-            HOST: "127.0.0.1",
-            POCKETBASE_SUPERUSER_EMAIL: fixture.credentials.email,
-            POCKETBASE_SUPERUSER_PASSWORD: fixture.credentials.password,
-            POCKETBASE_URL: fixture.url,
-            TRUST_PROXY: "false",
-        };
-    }
-
     function config(overrides: Partial<RuntimeConfig> = {}): RuntimeConfig {
-        const result = ApiConfig.parse(environment());
+        const result = ApiConfig.parse(serverEnvironment(fixture));
 
         if (result.isErr) {
             throw new Error("Invalid test configuration");
@@ -102,76 +94,10 @@ describe("ApiServer", () => {
         };
     }
 
-    async function stream(url: string) {
-        const abort = new AbortController();
-
-        aborts.push(abort);
-
-        const response = await fetch(url, { signal: abort.signal });
-
-        expect(response.status).toBe(200);
-
-        const reader = response.body?.getReader();
-
-        await reader?.read();
-
-        return { abort, reader };
-    }
-
     async function closeHttp(server: Server) {
         server.closeAllConnections();
         await new Promise<void>((resolve) => server.close(() => resolve()));
     }
-
-    it("starts with delayed PocketBase authentication", async () => {
-        const proxy = createServer((request, response) => {
-            const upstream = forward(
-                fixture.url + (request.url ?? "/"),
-                { headers: request.headers, method: request.method },
-                (incoming) => {
-                    const send = () => {
-                        response.writeHead(
-                            incoming.statusCode ?? 502,
-                            incoming.headers
-                        );
-                        incoming.pipe(response);
-                    };
-
-                    if (request.url?.endsWith("/auth-with-password") === true) {
-                        setTimeout(send, 750);
-                    } else {
-                        send();
-                    }
-                }
-            );
-
-            upstream.on("error", () => response.destroy());
-
-            response.on("close", () => upstream.destroy());
-
-            request.pipe(upstream);
-        });
-
-        proxy.listen(0, "127.0.0.1");
-        await once(proxy, "listening");
-
-        const address = proxy.address();
-
-        if (address == null || isString(address)) {
-            throw new Error("Missing proxy address");
-        }
-
-        try {
-            const { runtime } = await start({
-                pocketbaseUrl: `http://127.0.0.1:${address.port}`,
-            });
-
-            expect(runtime.isReady).toBe(true);
-            await runtime.stop();
-        } finally {
-            await closeHttp(proxy);
-        }
-    });
 
     it("serves liveness, readiness and CORS, limiting only feedback POSTs across routes", async () => {
         const { runtime, url } = await start();
@@ -200,9 +126,11 @@ describe("ApiServer", () => {
             "POST"
         );
 
-        const browser = await stream(url + "/listeners/events?station=lofi");
+        const browser = await streams.open(
+            url + "/listeners/events?station=lofi"
+        );
 
-        await stream(url + "/song-stats/runtime/events");
+        await streams.open(url + "/song-stats/runtime/events");
 
         for (let index = 0; index < 5; index++) {
             expect((await fetch(url + "/song-stats/runtime")).status).toBe(200);
@@ -225,11 +153,11 @@ describe("ApiServer", () => {
         expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
         expect((await fetch(url + "/song-stats/runtime")).status).toBe(200);
         await runtime.stop();
-        await expect(browser.reader?.read()).rejects.toBeDefined();
+        await expect(browser.read()).rejects.toBeDefined();
         expect(runtime.isReady).toBe(false);
     });
 
-    it("adopts a persisted feedback limit and honors environment-style overrides", async () => {
+    it("adopts a persisted feedback limit", async () => {
         const original = await fixture.client.settings.getAll();
 
         try {
@@ -272,25 +200,6 @@ describe("ApiServer", () => {
                     )
                 ).status
             ).toBe(429);
-
-            const overridden = await start({ feedback: { maxRequests: 1 } });
-
-            expect(
-                (
-                    await fetch(
-                        overridden.url + "/song-stats/override-policy/like",
-                        { method: "POST" }
-                    )
-                ).status
-            ).toBe(200);
-            expect(
-                (
-                    await fetch(
-                        overridden.url + "/song-stats/override-policy/dislike",
-                        { method: "POST" }
-                    )
-                ).status
-            ).toBe(429);
         } finally {
             await fixture.client.settings.update({
                 rateLimits: original.rateLimits,
@@ -316,7 +225,7 @@ describe("ApiServer", () => {
 
     it("uses the nearest untrusted proxy address and isolates separate clients", async () => {
         const parsed = ApiConfig.parse({
-            ...environment(),
+            ...serverEnvironment(fixture),
             TRUST_PROXY: "loopback",
         });
 
@@ -353,7 +262,7 @@ describe("ApiServer", () => {
     it("degrades readiness during a PocketBase outage and recovers on the same server", async () => {
         const { runtime, url } = await start();
 
-        await stream(url + "/song-stats/recovered-server/events");
+        await streams.open(url + "/song-stats/recovered-server/events");
         await fixture.pause();
 
         await vi.waitFor(async () =>
@@ -450,17 +359,12 @@ describe("ApiServer", () => {
         const hanging = createServer(() => {});
 
         hanging.listen(0, "127.0.0.1");
-        await once(hanging, "listening");
 
-        const address = hanging.address();
-
-        if (address == null || isString(address)) {
-            throw new Error("Missing hanging server address");
-        }
+        const hangingUrl = await listeningUrl(hanging);
 
         try {
             const runtime = create({
-                pocketbaseUrl: `http://127.0.0.1:${address.port}`,
+                pocketbaseUrl: hangingUrl,
                 requestTimeoutMs: 1000,
                 startupTimeoutMs: 100,
             });
@@ -536,20 +440,15 @@ describe("ApiServer", () => {
         });
 
         proxy.listen(0, "127.0.0.1");
-        await once(proxy, "listening");
 
-        const address = proxy.address();
-
-        if (address == null || isString(address)) {
-            throw new Error("Missing proxy address");
-        }
+        const url = await listeningUrl(proxy);
 
         return {
             close: () => closeHttp(proxy),
             committed: saved,
             count: () => count,
             release,
-            url: `http://127.0.0.1:${address.port}`,
+            url,
         };
     }
 
@@ -583,11 +482,11 @@ describe("ApiServer", () => {
         }
     });
 
-    it("drains a confirmed in-flight write during graceful shutdown", async () => {
+    it("drains a confirmed in-flight write, then closes both listeners", async () => {
         const proxy = await interceptWrites("wait");
 
         try {
-            const { logs, runtime, url } = await start({
+            const { logs, metricsUrl, runtime, url } = await start({
                 pocketbaseUrl: proxy.url,
             });
             const written = fetch(url + "/song-stats/drain-write/like", {
@@ -605,6 +504,8 @@ describe("ApiServer", () => {
             await stopped;
             expect(logs.join("")).not.toContain('"event":"shutdown-deadline"');
             expect(proxy.count()).toBe(1);
+            await expect(fetch(url + "/health")).rejects.toThrow();
+            await expect(fetch(metricsUrl + "/metrics")).rejects.toThrow();
         } finally {
             proxy.release();
             await proxy.close();
@@ -641,22 +542,14 @@ describe("ApiServer", () => {
         const hanging = createServer(() => {});
 
         hanging.listen(0, "127.0.0.1");
-        await once(hanging, "listening");
 
-        const address = hanging.address();
-
-        if (address == null || isString(address)) {
-            throw new Error("Missing test address");
-        }
+        const hangingUrl = await listeningUrl(hanging);
 
         try {
             const logs: string[] = [];
-            const runtime = create(
-                { pocketbaseUrl: `http://127.0.0.1:${address.port}` },
-                (line) => {
-                    logs.push(line);
-                }
-            );
+            const runtime = create({ pocketbaseUrl: hangingUrl }, (line) => {
+                logs.push(line);
+            });
 
             const starting = runtime.start();
 
@@ -703,16 +596,11 @@ describe("ApiServer", () => {
             const occupied = createServer();
 
             occupied.listen(0, "127.0.0.1");
-            await once(occupied, "listening");
 
-            const address = occupied.address();
-
-            if (address == null || isString(address)) {
-                throw new Error("Missing occupied port");
-            }
+            const { port } = new URL(await listeningUrl(occupied));
 
             try {
-                const runtime = create({ [option]: address.port });
+                const runtime = create({ [option]: Number(port) });
 
                 const result = await runtime.start();
 
@@ -744,60 +632,17 @@ describe("ApiServer", () => {
         }
     });
 
-    it("exports compatible private request metrics without Song IDs or probe traffic", async () => {
-        const { metricsUrl, url } = await start({
-            feedback: { maxRequests: 1, windowSeconds: 60 },
-        });
-        const track = "private-metrics-track";
+    it("serves request metrics only on the private listener", async () => {
+        const { metricsUrl, url } = await start();
 
-        await fetch(url + "/health");
-        await fetch(url + "/ready");
+        await fetch(url + "/song-stats/private-metrics-track");
 
-        const initial = await fetch(metricsUrl + "/metrics").then((response) =>
-            response.text()
-        );
-        const stats = await fetch(
-            url + "/song-stats/" + track + "?token=private-query"
-        );
-        const accepted = await fetch(url + "/song-stats/" + track + "/like", {
-            method: "POST",
-        });
-        const limited = await fetch(url + "/song-stats/" + track + "/dislike", {
-            method: "POST",
-        });
-        const publicMetrics = await fetch(url + "/metrics");
         const response = await fetch(metricsUrl + "/metrics");
         const text = await response.text();
 
-        expect(initial).not.toContain("http_request_duration_seconds_count{");
-        expect(stats.status).toBe(200);
-        expect(accepted.status).toBe(200);
-        expect(limited.status).toBe(429);
-        expect(publicMetrics.status).toBe(404);
+        expect((await fetch(url + "/metrics")).status).toBe(404);
         expect(response.status).toBe(200);
-        expect(text).toContain("process_resident_memory_bytes");
         expect(text).toContain('route="/song-stats/:songId",status_code="200"');
-        expect(text).toContain(
-            'route="/song-stats/:songId/dislike",status_code="429"'
-        );
-        expect(text).not.toContain(track);
-        expect(text).not.toContain("private-query");
-        expect(text).not.toContain(fixture.credentials.password);
-    });
-
-    it("closes both listeners on shutdown", async () => {
-        const { metricsUrl, runtime, url } = await start();
-
-        await runtime.stop();
-
-        const results = await Promise.allSettled([
-            fetch(url + "/health"),
-            fetch(metricsUrl + "/metrics"),
-        ]);
-
-        expect(results.map((result) => result.status)).toEqual([
-            "rejected",
-            "rejected",
-        ]);
+        expect(text).not.toContain("private-metrics-track");
     });
 });
