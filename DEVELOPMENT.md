@@ -48,3 +48,9 @@ npx beets generate-songs --station boombap
 Upload removes samples missing from the prepared library unless a saved song uses them.
 
 In [the song editor](http://localhost:5656/admin/songs/new), use **Import JSON** to paste a generated file from `packages/scripts/tmp/songs/`, then save. In [Stations](http://localhost:5656/admin/stations), add the song to a station and save. Restart the API and reload the homepage.
+
+## Write tests
+
+- Put a test beside the module it covers: `foo.test.ts`, or `foo.integration.test.ts` if it needs PocketBase or another external tool.
+- Only import other modules to set up data. If the assertion is about another module, move the test to that module's suite.
+- Put tests with no single module, such as CLI commands, the built server, migrations and shipped config, in the workspace's `test/integration/` directory, named after what they cover.

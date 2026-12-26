@@ -1,13 +1,11 @@
-import { PreparedSampleFactory } from "@beets/common/testing";
 import { describe, expect, it } from "vitest";
-import { ProductionFixture } from "../test/production-fixture.ts";
-import { Ambience } from "./layers/ambience.ts";
-import { Bass } from "./layers/bass.ts";
-import { Chops } from "./layers/chops.ts";
-import { Drums } from "./layers/drums.ts";
-import { Fx } from "./layers/fx.ts";
-import { Loops } from "./layers/loops.ts";
-import { SectionPlan } from "./section-plan.ts";
+import { ProductionFixture } from "../../test/production-fixture.ts";
+import { SectionPlan } from "../section-plan.ts";
+import { Bass } from "./bass.ts";
+import { Chops } from "./chops.ts";
+import { Drums } from "./drums.ts";
+import { Fx } from "./fx.ts";
+import { Loops } from "./loops.ts";
 
 const options = ProductionFixture.build();
 
@@ -21,8 +19,8 @@ const input = freeze({
     startMeasure: 2,
 });
 
-/** Layers can be rerun on the same inputs without coordinator state. */
-describe("Ambience, Bass, Chops, Drums, Fx, Loops", () => {
+/** One contract shared by every rhythmic layer. Layers can be rerun on the same inputs without coordinator state. */
+describe("Rhythmic layers", () => {
     it.each([
         {
             compose: () =>
@@ -73,30 +71,6 @@ describe("Ambience, Bass, Chops, Drums, Fx, Loops", () => {
             }
         }
     );
-
-    it("keeps ambience independent of rhythmic sections and retains every explicitly selected bed", () => {
-        const library = {
-            "test/bed": PreparedSampleFactory.build({
-                id: "test/bed",
-                type: "ambience",
-            }),
-        };
-        const beds = Ambience.compose(
-            freeze({
-                ...input,
-                layer: {
-                    sampleIds: ["test/bed", "test/second-bed"],
-                    volume: 0.2,
-                },
-                library,
-            })
-        );
-
-        expect(beds).toEqual([
-            { sampleId: "test/bed", volume: 0.2 },
-            { sampleId: "test/second-bed", volume: 0.2 },
-        ]);
-    });
 });
 
 function freeze<TValue>(value: TValue): TValue {

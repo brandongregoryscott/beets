@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { StationConfig } from "../types/index.ts";
 import { TrackSeedFactory } from "../test/factories/index.ts";
 import { recipeFixture } from "../test/recipe-fixture.ts";
+import { ArrangementUtils } from "./arrangement-utils.ts";
+import { MusicTheory } from "./music-theory.ts";
 import { Producer } from "./producer.ts";
 
 const STATION: StationConfig = {
@@ -12,6 +14,32 @@ const STATION: StationConfig = {
 
 describe("Producer", () => {
     describe(".produce", () => {
+        /** A separately seeded plan can disagree with the generated length. */
+        it("builds a track to the length its arrangement plans", () => {
+            const seed = TrackSeedFactory.build();
+            const station: StationConfig = {
+                ...STATION,
+                arrangement: {
+                    intro: 1,
+                    measures: { max: 48, min: 32 },
+                    outro: 3,
+                },
+            };
+            const library = {};
+
+            const arrangement = ArrangementUtils.forContext(
+                MusicTheory.resolve(seed),
+                station
+            );
+            const { track } = Producer.produce({ library, seed, station });
+
+            expect(track.numMeasures).toBe(
+                station.arrangement.intro +
+                    arrangement.mainLength +
+                    station.arrangement.outro
+            );
+        });
+
         describe("tempo", () => {
             it("keeps a tempo already inside the tolerance", () => {
                 const seed = TrackSeedFactory.build({ bpm: 88 });

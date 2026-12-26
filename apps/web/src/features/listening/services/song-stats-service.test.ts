@@ -1,4 +1,6 @@
+// @vitest-environment jsdom
 import { describe, afterEach, beforeEach, expect, it, vi } from "vitest";
+import { FakeEventSource } from "@/test/fake-event-source";
 import type { SongStatsService } from "./song-stats-service";
 
 let service: typeof SongStatsService;
@@ -427,6 +429,40 @@ describe("SongStatsService", () => {
         vi.mocked(fetch).mockResolvedValueOnce(Response.json(payload));
         await expect(service.getStats("track")).rejects.toThrow(
             "Invalid song stats response"
+        );
+    });
+
+    describe(".subscribe", () => {
+        beforeEach(() => {
+            FakeEventSource.instances = [];
+            vi.stubGlobal("EventSource", FakeEventSource);
+        });
+
+        it("scopes track notifications without depending on database records", () => {
+            const receive = vi.fn();
+            const stop = service.subscribe("track/a", receive);
+            const [source] = FakeEventSource.instances;
+
+            expect(source.url).toMatch(/\/song-stats\/track%2Fa\/events$/);
+            source.emit("song-stats", '{"songId":"other"}');
+            source.emit("song-stats", '{"songId":"track/a"}');
+            expect(receive).toHaveBeenCalledOnce();
+            stop();
+        });
+
+        it.each([null, [], true, { songId: 1 }])(
+            "ignores malformed track invalidations %j",
+            (payload) => {
+                const receive = vi.fn();
+                const stop = service.subscribe("test", receive);
+
+                FakeEventSource.instances[0].emit(
+                    "song-stats",
+                    JSON.stringify(payload)
+                );
+                expect(receive).not.toHaveBeenCalled();
+                stop();
+            }
         );
     });
 });

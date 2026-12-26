@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, afterEach, expect, it, vi } from "vitest";
 import type { Ffmpeg } from "../audio/ffmpeg.ts";
-import { prepFingerprint } from "./sample-prep-cache.ts";
 import { SamplePrep } from "./sample-prep.ts";
 
 const mocks = vi.hoisted(() => ({
@@ -47,7 +46,7 @@ vi.mock("../audio/rubberband.ts", () => ({
 
 const directories: string[] = [];
 
-describe("Sample preparation", () => {
+describe("SamplePrep", () => {
     afterEach(async () => {
         vi.clearAllMocks();
         vi.restoreAllMocks();
@@ -58,51 +57,7 @@ describe("Sample preparation", () => {
         );
     });
 
-    describe("prepFingerprint", () => {
-        it("ignores lockfile changes but invalidates the pipeline when prep code or tools change", async () => {
-            const directory = await mkdtemp(
-                join(tmpdir(), "prep-fingerprint-")
-            );
-
-            directories.push(directory);
-
-            const prep = join(
-                directory,
-                "packages/scripts/src/prep/prep-samples.ts"
-            );
-            const lockfile = join(directory, "package-lock.json");
-            const tools = ["ffmpeg 1", "rubberband 1"];
-
-            await mkdir(join(directory, "packages/scripts/src/prep"), {
-                recursive: true,
-            });
-            await writeFile(prep, "export const bitrate = 192;");
-            await writeFile(
-                lockfile,
-                '{"packages":{"node_modules/lint":{"version":"1.0.0"}}}'
-            );
-
-            const fingerprint = await prepFingerprint(directory, tools);
-
-            await writeFile(
-                lockfile,
-                '{"packages":{"node_modules/lint":{"version":"1.0.1"}}}'
-            );
-            await expect(prepFingerprint(directory, tools)).resolves.toBe(
-                fingerprint
-            );
-            await expect(
-                prepFingerprint(directory, ["ffmpeg 2", "rubberband 1"])
-            ).resolves.not.toBe(fingerprint);
-
-            await writeFile(prep, "export const bitrate = 256;");
-            await expect(prepFingerprint(directory, tools)).resolves.not.toBe(
-                fingerprint
-            );
-        });
-    });
-
-    describe(".SamplePrep.", () => {
+    describe(".walkRenders", () => {
         it("treats only a missing rendered directory as empty", async () => {
             const directory = await mkdtemp(join(tmpdir(), "prep-walk-test-"));
 
@@ -240,7 +195,7 @@ describe("Sample preparation", () => {
         });
     });
 
-    describe("prepare", () => {
+    describe(".prepare", () => {
         it.each(["loop", "chop-source"] as const)(
             "uses the effective type for render and variants from %s",
             async (original) => {

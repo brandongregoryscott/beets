@@ -1,6 +1,5 @@
 import {
     PlaylistFactory,
-    SampleMetadataFactory,
     SongAmbienceFactory,
     SongEventFactory,
     SongFactory,
@@ -11,52 +10,8 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { describe, afterEach, expect, it } from "vitest";
-import type { ContentBundle } from "./bundle.ts";
+import { ContentBundleFactory } from "../test/factories/index.ts";
 import { Bundle } from "./bundle.ts";
-import { Transfer } from "./transfer.ts";
-
-const kickEvent = SongEventFactory.params({
-    durationSeconds: 0.4,
-    fadeOutSeconds: 0,
-    id: "kick",
-    velocity: 1,
-});
-
-const bundleSong = SongFactory.params({
-    definition: {
-        layers: [SongLayerFactory.build({ events: [kickEvent.build()] })],
-    },
-    title: "Song",
-});
-
-const bundlePlaylist = PlaylistFactory.params({ name: "Playlist" });
-
-const bundleStation = StationFactory.params({
-    name: "Station",
-    slug: "boombap",
-});
-
-function fixture(overrides: Partial<ContentBundle> = {}): ContentBundle {
-    const song = bundleSong.build();
-    const playlist = bundlePlaylist.build({ songIds: [song.id, song.id] });
-
-    return {
-        playlists: [playlist],
-        samples: [
-            {
-                audio: "audio/sample000000001.mp3",
-                filename: "kick.mp3",
-                id: "sample000000001",
-                metadata: SampleMetadataFactory.build(),
-                name: "kick",
-            },
-        ],
-        schemaVersion: 1,
-        songs: [song],
-        stations: [bundleStation.build()],
-        ...overrides,
-    };
-}
 
 describe("Bundle", () => {
     describe(".parse", () => {
@@ -66,16 +21,16 @@ describe("Bundle", () => {
             "audio/other.mp3",
             "audio/../../outside.mp3",
         ])("rejects unsafe or mismatched audio path %s", (path) => {
-            const bundle = fixture();
+            const bundle = ContentBundleFactory.build();
 
             bundle.samples[0].audio = path;
             expect(() => Bundle.parse(bundle)).toThrow(/audio path/);
         });
 
         it("rejects missing ambience, song and playlist references and invalid source regions", () => {
-            const missingAudio = fixture({
+            const missingAudio = ContentBundleFactory.build({
                 songs: [
-                    bundleSong.build({
+                    SongFactory.build({
                         definition: {
                             ambience: [
                                 SongAmbienceFactory.build({
@@ -88,14 +43,17 @@ describe("Bundle", () => {
                     }),
                 ],
             });
-            const invalidSource = fixture({
+            const invalidSource = ContentBundleFactory.build({
                 songs: [
-                    bundleSong.build({
+                    SongFactory.build({
                         definition: {
                             layers: [
                                 SongLayerFactory.build({
                                     events: [
-                                        kickEvent.build({ offsetSeconds: 0.2 }),
+                                        SongEventFactory.build({
+                                            durationSeconds: 0.4,
+                                            offsetSeconds: 0.2,
+                                        }),
                                     ],
                                 }),
                             ],
@@ -103,14 +61,14 @@ describe("Bundle", () => {
                     }),
                 ],
             });
-            const missingSong = fixture({
+            const missingSong = ContentBundleFactory.build({
                 playlists: [
-                    bundlePlaylist.build({ songIds: ["missing00000001"] }),
+                    PlaylistFactory.build({ songIds: ["missing00000001"] }),
                 ],
             });
-            const missingPlaylist = fixture({
+            const missingPlaylist = ContentBundleFactory.build({
                 stations: [
-                    bundleStation.build({ playlistId: "missing00000001" }),
+                    StationFactory.build({ playlistId: "missing00000001" }),
                 ],
             });
 
@@ -123,7 +81,7 @@ describe("Bundle", () => {
         });
 
         it("rejects duplicate IDs and unique names while allowing repeated playlist entries and empty stations", () => {
-            const bundle = fixture();
+            const bundle = ContentBundleFactory.build();
 
             bundle.samples.push(bundle.samples[0]);
             expect(() => Bundle.parse(bundle)).toThrow(/Duplicate sample IDs/);
@@ -142,14 +100,14 @@ describe("Bundle", () => {
         });
 
         it("rejects metadata exceeding the storage limit before planning an import", () => {
-            const bundle = fixture();
+            const bundle = ContentBundleFactory.build();
 
             bundle.samples[0].metadata.tags = ["x".repeat(1024 * 1024)];
             expect(() => Bundle.parse(bundle)).toThrow(/JSON field limit/);
         });
     });
 
-    describe("readBundle", () => {
+    describe(".read", () => {
         const roots: string[] = [];
 
         afterEach(async () => {
@@ -163,7 +121,7 @@ describe("Bundle", () => {
 
             roots.push(root);
 
-            const bundle = fixture();
+            const bundle = ContentBundleFactory.build();
 
             await mkdir(resolve(root, "audio"));
             await writeFile(
@@ -187,29 +145,6 @@ describe("Bundle", () => {
             );
 
             expect(demo.stations.map(({ slug }) => slug)).toEqual(["boombap"]);
-        });
-    });
-
-    describe("planImport", () => {
-        it("preflights sample name collisions against different destination IDs", () => {
-            const bundle = fixture();
-            const target = {
-                playlists: [],
-                samples: [
-                    {
-                        ...bundle.samples[0],
-                        collectionId: "samples",
-                        collectionName: "samples",
-                        id: "sample000000002",
-                    },
-                ],
-                songs: [],
-                stations: [],
-            };
-
-            expect(() => Transfer.planImport(bundle, target)).toThrow(
-                /different destination ID/
-            );
         });
     });
 });

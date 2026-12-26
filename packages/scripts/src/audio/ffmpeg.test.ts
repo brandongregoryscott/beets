@@ -1,6 +1,5 @@
 import { describe, beforeEach, expect, it, vi } from "vitest";
 import { Ffmpeg } from "./ffmpeg.ts";
-import { Rubberband } from "./rubberband.ts";
 
 const mocks = vi.hoisted(() => ({ run: vi.fn() }));
 
@@ -10,12 +9,12 @@ vi.mock("node:child_process", () => ({
     }),
 }));
 
-describe("Audio tools", () => {
+describe("Ffmpeg", () => {
     beforeEach(() => {
         mocks.run.mockReset();
     });
 
-    describe("Ffmpeg.loudness", () => {
+    describe(".loudness", () => {
         it("reads measured loudness and true peak", async () => {
             mocks.run.mockResolvedValue({
                 stderr: '{"input_i":"-16.2","input_tp":"-1.1"}',
@@ -48,10 +47,7 @@ describe("Audio tools", () => {
         });
     });
 
-    describe.each([
-        { name: "Ffmpeg.require", tool: Ffmpeg },
-        { name: "Rubberband.require", tool: Rubberband },
-    ])("$name", ({ tool }) => {
+    describe(".require", () => {
         it("keeps non-installation failures from tool probes intact", async () => {
             const failure = Object.assign(new Error("not executable"), {
                 code: "EACCES",
@@ -59,7 +55,7 @@ describe("Audio tools", () => {
             });
 
             mocks.run.mockRejectedValue(failure);
-            await expect(tool.require()).rejects.toBe(failure);
+            await expect(Ffmpeg.require()).rejects.toBe(failure);
         });
 
         it("adds an installation hint only for missing executables", async () => {
@@ -68,7 +64,7 @@ describe("Audio tools", () => {
             });
 
             mocks.run.mockRejectedValue(cause);
-            await expect(tool.require()).rejects.toMatchObject({
+            await expect(Ffmpeg.require()).rejects.toMatchObject({
                 cause,
                 message: expect.stringContaining("not found"),
             });

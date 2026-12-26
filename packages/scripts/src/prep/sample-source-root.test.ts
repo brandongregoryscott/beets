@@ -6,7 +6,6 @@ import {
     requireSampleSourceRoot,
     sampleSourceRoot,
 } from "./sample-source-root.ts";
-import { SourceTree } from "./source-tree.ts";
 
 let temporary: string | undefined;
 
@@ -49,24 +48,6 @@ describe("sampleSourceRoot and requireSampleSourceRoot", () => {
             expect(
                 sampleSourceRoot("/repo/packages/scripts", "~/Music/samples")
             ).toBe(join(homedir(), "Music/samples"));
-        });
-
-        it("preserves sample names after relocating source audio", () => {
-            const relative = "boombap/drums/kit/kicks/kick.wav";
-            const original = SourceTree.parsePath(
-                "/repo/packages/scripts/samples-src",
-                join("/repo/packages/scripts/samples-src", relative)
-            );
-            const moved = SourceTree.parsePath(
-                "/audio",
-                join("/audio", relative)
-            );
-
-            if (original == null || moved == null) {
-                throw new Error("Expected a recognised source path");
-            }
-
-            expect(moved.id).toBe(original.id);
         });
     });
 

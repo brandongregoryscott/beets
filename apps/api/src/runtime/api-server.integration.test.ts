@@ -8,16 +8,19 @@ import {
     it,
     vi,
 } from "vitest";
-import type { RuntimeConfig } from "../../src/config/api-config.js";
+import type { RuntimeConfig } from "../config/api-config.js";
 import { startPocketBase } from "../../../../pocketbase/test/pocketbase-test-server.mjs";
-import { ApiConfig } from "../../src/config/api-config.js";
-import { createLogger } from "../../src/logger.js";
-import { ApiServer } from "../../src/runtime/api-server.js";
 import {
     OpenStreams,
     serverEnvironment,
-} from "../support/server-environment.js";
-import { closeServer, listeningUrl } from "../support/start-test-app.js";
+} from "../../test/support/server-environment.js";
+import {
+    closeServer,
+    listeningUrl,
+} from "../../test/support/start-test-app.js";
+import { ApiConfig } from "../config/api-config.js";
+import { createLogger } from "../logger.js";
+import { ApiServer } from "./api-server.js";
 
 let fixture: Awaited<ReturnType<typeof startPocketBase>>;
 

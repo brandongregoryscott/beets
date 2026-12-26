@@ -1,37 +1,7 @@
 // @vitest-environment jsdom
 import { describe, afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ListenerService } from "@/features/listening/services/listener-service";
-import { SongStatsService } from "@/features/listening/services/song-stats-service";
+import { FakeEventSource } from "@/test/fake-event-source";
 import { ApiEvents } from "./api-events";
-
-type Receive = (message: MessageEvent<string>) => void;
-
-class FakeEventSource {
-    static instances: FakeEventSource[] = [];
-
-    close = vi.fn();
-
-    handlers = new Map<string, Receive>();
-
-    url: string;
-
-    constructor(url: string) {
-        this.url = url;
-        FakeEventSource.instances.push(this);
-    }
-
-    addEventListener(event: string, receive: Receive) {
-        this.handlers.set(event, receive);
-    }
-
-    emit(event: string, data: string) {
-        this.handlers.get(event)?.({ data } as MessageEvent<string>);
-    }
-
-    removeEventListener(event: string) {
-        this.handlers.delete(event);
-    }
-}
 
 describe("ApiEvents", () => {
     describe(".subscribe", () => {
@@ -99,65 +69,5 @@ describe("ApiEvents", () => {
             window.dispatchEvent(new Event("pageshow"));
             expect(FakeEventSource.instances).toHaveLength(2);
         });
-
-        it("uses custom listener streams and only accepts the requested station", () => {
-            const receive = vi.fn();
-            const stop = ListenerService.subscribe("boom bap", receive);
-            const [source] = FakeEventSource.instances;
-
-            expect(source.url).toMatch(
-                /\/listeners\/events\?station=boom%20bap$/
-            );
-            source.emit("listeners", '{"count":4,"station":"lofi"}');
-            source.emit("listeners", '{"count":4,"station":"boom bap"}');
-            expect(receive).toHaveBeenCalledExactlyOnceWith(4);
-            stop();
-        });
-
-        it("scopes track notifications without depending on database records", () => {
-            const receive = vi.fn();
-            const stop = SongStatsService.subscribe("track/a", receive);
-            const [source] = FakeEventSource.instances;
-
-            expect(source.url).toMatch(/\/song-stats\/track%2Fa\/events$/);
-            source.emit("song-stats", '{"songId":"other"}');
-            source.emit("song-stats", '{"songId":"track/a"}');
-            expect(receive).toHaveBeenCalledOnce();
-            stop();
-        });
-
-        it.each([
-            null,
-            [],
-            true,
-            { count: "4", station: "test" },
-            { count: -1, station: "test" },
-            { count: 1.5, station: "test" },
-        ])("ignores malformed listener payload %j", (payload) => {
-            const receive = vi.fn();
-            const stop = ListenerService.subscribe("test", receive);
-
-            FakeEventSource.instances[0].emit(
-                "listeners",
-                JSON.stringify(payload)
-            );
-            expect(receive).not.toHaveBeenCalled();
-            stop();
-        });
-
-        it.each([null, [], true, { songId: 1 }])(
-            "ignores malformed track invalidations %j",
-            (payload) => {
-                const receive = vi.fn();
-                const stop = SongStatsService.subscribe("test", receive);
-
-                FakeEventSource.instances[0].emit(
-                    "song-stats",
-                    JSON.stringify(payload)
-                );
-                expect(receive).not.toHaveBeenCalled();
-                stop();
-            }
-        );
     });
 });

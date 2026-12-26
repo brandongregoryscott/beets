@@ -1,4 +1,3 @@
-import { compileTrack } from "@beets/common";
 import { SampleFactory, SongFactory } from "@beets/common/testing";
 import { describe, afterEach, expect, it } from "vitest";
 import { config } from "@/config";
@@ -31,19 +30,5 @@ describe("songTrack", () => {
         expect(track.assets?.[sample.id].file).toBe(
             `/samples/${sample.id}/audio`
         );
-    });
-
-    it("preserves explicit playback values and can compile an already compiled track", () => {
-        const track = songTrack(SongFactory.build(), [SampleFactory.build()], {
-            liveMix: true,
-        });
-        const original = structuredClone(track);
-        const compiled = compileTrack(track);
-
-        expect(compiled).toEqual(original);
-        expect(compileTrack(compiled)).toEqual(compiled);
-        expect(compiled.assets).toBe(track.assets);
-        expect(compiled.layerMix).toBe(track.layerMix);
-        expect(track).toEqual(original);
     });
 });
