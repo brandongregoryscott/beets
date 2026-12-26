@@ -33,7 +33,7 @@ const selectWork = step.dependsOn(setupNode(checkoutHistory))({
         ),
     },
     run: "node .github/workflows/ci-plan.mts",
-    outputs: ["checks", "integration", "images"],
+    outputs: ["packages", "integration", "images"],
 });
 
 const plan = job("plan", {
@@ -42,13 +42,13 @@ const plan = job("plan", {
     timeoutMinutes: 15,
     steps: [selectWork],
     outputs: {
-        checks: selectWork.outputs.checks,
+        packages: selectWork.outputs.packages,
         integration: selectWork.outputs.integration,
         images: selectWork.outputs.images,
     },
 });
 
-const hasChecks = plan.outputs.checks.notEquals("[]");
+const hasChecks = plan.outputs.packages.notEquals("");
 const hasIntegration = plan.outputs.integration.notEquals("");
 const hasContainers = plan.outputs.images.notEquals("[]");
 
@@ -116,14 +116,14 @@ const checks = job("checks", {
     if: hasChecks,
     strategy: {
         failFast: false,
-        matrix: { include: fromJSON(plan.outputs.checks) },
+        matrix: { script: ["lint", "typecheck", "test", "build"] },
     },
     steps: [
         step.dependsOn(install)({
             name: "Run check",
             env: {
                 SCRIPT: matrixScript,
-                PACKAGES: expr("matrix.packages"),
+                PACKAGES: plan.outputs.packages,
             },
             run: runFilteredCheck,
         }),

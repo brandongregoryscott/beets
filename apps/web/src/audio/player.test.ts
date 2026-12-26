@@ -108,7 +108,9 @@ describe("Player", () => {
             it("plays the track it was given", async () => {
                 const player = new Player(testStationSource());
 
-                player.playOnly(CompiledTrackFactory.build({ id: "first" }));
+                void player.playOnly(
+                    CompiledTrackFactory.build({ id: "first" })
+                );
                 await waitForTransportStart();
 
                 expect(player.currentTrack?.id).toBe("first");
@@ -121,9 +123,13 @@ describe("Player", () => {
             it("reloads when the track changes but the position does not", async () => {
                 const player = new Player(testStationSource());
 
-                player.playOnly(CompiledTrackFactory.build({ id: "before" }));
+                void player.playOnly(
+                    CompiledTrackFactory.build({ id: "before" })
+                );
                 await waitForTransportStart();
-                player.playOnly(CompiledTrackFactory.build({ id: "after" }));
+                void player.playOnly(
+                    CompiledTrackFactory.build({ id: "after" })
+                );
 
                 expect(player.currentTrack?.id).toBe("after");
             });
@@ -133,7 +139,7 @@ describe("Player", () => {
 
                 player.addToPlaylist(CompiledTrackFactory.build({ id: "old" }));
 
-                player.playOnly(CompiledTrackFactory.build({ id: "new" }));
+                void player.playOnly(CompiledTrackFactory.build({ id: "new" }));
                 await waitForTransportStart();
 
                 expect(player.currentTrack?.id).toBe("new");
@@ -250,7 +256,7 @@ describe("Player", () => {
 
                 player.addToPlaylist(CompiledTrackFactory.build());
 
-                player.initAtTrackTime(0, 0);
+                void player.initAtTrackTime(0, 0);
                 await waitForTransportStart();
 
                 expect(player.isPlaying).toBe(false);
@@ -262,7 +268,7 @@ describe("Player", () => {
 
                 player.addToPlaylist(CompiledTrackFactory.build());
 
-                player.initAtTrackTime(0, 0);
+                void player.initAtTrackTime(0, 0);
                 await waitForTransportStart();
                 player.resume();
 
@@ -289,7 +295,7 @@ describe("Player", () => {
             listener(player.getSnapshot())
         );
 
-        player.playOnly(CompiledTrackFactory.build());
+        void player.playOnly(CompiledTrackFactory.build());
         await waitForTransportStart();
 
         player.pause();

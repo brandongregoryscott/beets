@@ -28,11 +28,9 @@
         "test:watch": "turbo run test:watch",
         "test:web": "turbo run test --filter=@beets/web",
         "typecheck": "turbo run typecheck",
-        "unused": "knip",
+        "unused": "knip && knip --production --include files,exports,dependencies",
         "duplicates": "jscpd . --baseline-from-ref origin/main --fail-on-new-clones --format typescript,tsx --min-tokens 50 --min-lines 5 --fail-on-empty",
-        "unused:web": "knip --workspace apps/web",
-        "test:scripts": "turbo run test --filter=@beets/scripts",
-        "unused:scripts": "knip --workspace packages/scripts"
+        "test:scripts": "turbo run test --filter=@beets/scripts"
     },
     "devDependencies": {
         "@types/node": "26.6.5",

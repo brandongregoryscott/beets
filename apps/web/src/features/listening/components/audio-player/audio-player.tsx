@@ -68,7 +68,7 @@ function AudioPlayer(props: AudioPlayerProps) {
         }
 
         if (isDebugMode) {
-            player.initAtTrackTime(0, 0);
+            void player.initAtTrackTime(0, 0);
 
             return;
         }

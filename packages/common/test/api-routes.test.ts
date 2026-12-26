@@ -1,5 +1,5 @@
-import { ApiRoutes } from "@beets/common";
 import { describe, expect, it } from "vitest";
+import { ApiRoutes } from "../src/index.js";
 
 describe("ApiRoutes", () => {
     it.each([

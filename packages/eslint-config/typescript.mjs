@@ -60,6 +60,7 @@ const typescriptConfig = (tsconfigRootDir) =>
                         },
                     },
                     rules: {
+                        "@typescript-eslint/await-thenable": "error",
                         "@typescript-eslint/consistent-type-definitions": "off",
                         "@typescript-eslint/consistent-type-exports": "error",
                         "@typescript-eslint/consistent-type-imports": "error",
@@ -69,6 +70,12 @@ const typescriptConfig = (tsconfigRootDir) =>
                                 accessibility: "no-public",
                             },
                         ],
+                        "@typescript-eslint/no-floating-promises": "error",
+                        "@typescript-eslint/no-misused-promises": [
+                            "error",
+                            // React ignores what event handlers return.
+                            { checksVoidReturn: { attributes: false } },
+                        ],
                         "@typescript-eslint/no-non-null-assertion": "error",
                         "@typescript-eslint/naming-convention": [
                             "error",
@@ -77,6 +84,10 @@ const typescriptConfig = (tsconfigRootDir) =>
                                 format: ["PascalCase"],
                                 custom: { regex: "^I[A-Z]", match: true },
                             },
+                        ],
+                        "@typescript-eslint/return-await": [
+                            "error",
+                            "in-try-catch",
                         ],
                         "@typescript-eslint/strict-boolean-expressions": [
                             "error",
