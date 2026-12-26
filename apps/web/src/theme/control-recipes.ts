@@ -1,6 +1,5 @@
 import { defaultConfig, defineRecipe } from "@chakra-ui/react";
-import { border } from "@/theme/border";
-import { brutalShadow } from "@/theme/brutal-shadow";
+import { border, brutalShadow } from "@/theme/border";
 
 const textButton = {
     _active: { boxShadow: "none", transform: "none" },

@@ -11,8 +11,7 @@ import {
     sliderAnatomy,
     toastAnatomy,
 } from "@chakra-ui/react/anatomy";
-import { border } from "@/theme/border";
-import { brutalShadow } from "@/theme/brutal-shadow";
+import { border, brutalShadow } from "@/theme/border";
 import { control, controlRecipes } from "@/theme/control-recipes";
 
 const feedbackPanel = {

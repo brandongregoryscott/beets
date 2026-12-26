@@ -2,7 +2,7 @@ import type { OnModuleDestroy } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { ApiEvents, ApiIdentifiers, ApiRoutes } from "@beets/common";
 import { Controller, Get, Inject, Req, Res } from "@nestjs/common";
-import { ListenerPresence } from "../listeners/listener-presence.js";
+import { ListenerPresence } from "./listener-presence.js";
 import { SongStatsEvents } from "./song-stats-events.js";
 import { SseConnection } from "./sse-connection.js";
 

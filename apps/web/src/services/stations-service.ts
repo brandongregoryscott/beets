@@ -1,5 +1,5 @@
 import type { Station, StationPosition, StationSnapshot } from "@beets/common";
-import { ApiRoutes, StationDocument } from "@beets/common";
+import { ApiEvents, ApiRoutes, StationDocument, Values } from "@beets/common";
 import { Request } from "./request";
 
 class StationsService {
@@ -44,6 +44,26 @@ class StationsService {
                 token,
             })
         );
+    }
+
+    /** Keeping this stream open registers one listener; closing it removes them. */
+    static subscribeToListeners(
+        stationId: string,
+        onCount: (count: number) => void
+    ): () => void {
+        return Request.subscribe({
+            event: ApiEvents.Listeners,
+            onData: (data) => {
+                if (
+                    Values.isRecord(data) &&
+                    data.station === stationId &&
+                    Values.isCount(data.count)
+                ) {
+                    onCount(data.count);
+                }
+            },
+            path: ApiRoutes.listenerEvents(stationId),
+        });
     }
 }
 

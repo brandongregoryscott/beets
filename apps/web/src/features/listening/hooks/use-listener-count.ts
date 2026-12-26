@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ListenerService } from "../services/listener-service";
+import { StationsService } from "@/services/stations-service";
 
 type StationCount = { count: number; stationId: string };
 
@@ -8,7 +8,7 @@ function useListenerCount(stationId: string): number {
 
     useEffect(
         () =>
-            ListenerService.subscribe(stationId, (count) => {
+            StationsService.subscribeToListeners(stationId, (count) => {
                 setCurrent({ count, stationId });
             }),
         [stationId]

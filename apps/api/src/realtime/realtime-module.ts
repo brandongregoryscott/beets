@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { ListenerPresence } from "../listeners/listener-presence.js";
+import { ListenerPresence } from "./listener-presence.js";
 import { SongStatsEvents } from "./song-stats-events.js";
 import { StreamsController } from "./streams-controller.js";
 

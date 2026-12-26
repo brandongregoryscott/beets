@@ -1,7 +1,14 @@
 import type { OnModuleDestroy } from "@nestjs/common";
 import type { Request, Response, NextFunction } from "express";
+import type Result from "true-myth/result";
+import { Values } from "@beets/common";
 import ipaddr from "ipaddr.js";
-import type { FeedbackPolicy } from "./feedback-policy.js";
+import { err, ok } from "true-myth/result";
+import type { FeedbackOverrides } from "../config/api-config.js";
+
+type FeedbackPolicy = { maxRequests: number; windowSeconds: number };
+
+type PolicyError = { kind: "invalid-feedback-policy" };
 
 type Window = { remaining: number; resetAt: number };
 
@@ -66,6 +73,54 @@ class FeedbackLimiter implements OnModuleDestroy {
         readonly now = () => Date.now()
     ) {}
 
+    /** Reads the saved PocketBase limit, then applies explicit overrides. */
+    static policyFromSettings(
+        settings: Record<string, unknown>,
+        overrides: FeedbackOverrides
+    ): Result<FeedbackPolicy, PolicyError> {
+        const labels = [
+            "POST /song-stats/",
+            "/song-stats/",
+            "POST /track-stats/",
+            "/track-stats/",
+            "POST /api/track-stats/",
+            "/api/track-stats/",
+        ];
+        let policy: FeedbackPolicy = { maxRequests: 2, windowSeconds: 60 };
+        const limits = settings.rateLimits;
+
+        if (Values.isRecord(limits) && Array.isArray(limits.rules)) {
+            // Prefer the current label. Older labels are adopted once on boot;
+            // Node never mutates PocketBase settings or disables its own limit.
+            const rules = limits.rules.filter(Values.isRecord);
+            const rule = labels
+                .flatMap((label) =>
+                    rules.filter(
+                        (item) =>
+                            item.label === label &&
+                            (item.audience === "" || item.audience === "@guest")
+                    )
+                )
+                .at(0);
+
+            if (rule != null) {
+                const { duration, maxRequests } = rule;
+
+                if (
+                    !Values.isPositiveInteger(maxRequests) ||
+                    !Values.isPositiveInteger(duration) ||
+                    duration > Number.MAX_SAFE_INTEGER / 1000
+                ) {
+                    return err({ kind: "invalid-feedback-policy" });
+                }
+
+                policy = { maxRequests, windowSeconds: duration };
+            }
+        }
+
+        return ok({ ...policy, ...overrides });
+    }
+
     onModuleDestroy(): void {
         clearInterval(this.#cleanup);
         this.#cleanup = undefined;
@@ -74,3 +129,4 @@ class FeedbackLimiter implements OnModuleDestroy {
 }
 
 export { FeedbackLimiter };
+export type { FeedbackPolicy, PolicyError };

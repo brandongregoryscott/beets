@@ -1,7 +1,7 @@
 import type { PreparedSample } from "@beets/common";
 import { Box } from "@chakra-ui/react";
 import { AdminTable } from "@/components";
-import { needsSampleReview } from "../utilities/sample-review";
+import { SampleUtils } from "@/utilities/sample-utils";
 import { SampleTableCell } from "./sample-table-cell";
 
 type SampleTableProps = {
@@ -84,7 +84,8 @@ function SampleTable(props: SampleTableProps) {
                                 {sample.duration.toFixed(2)}s
                             </SampleTableCell>
                             <SampleTableCell>{sample.fit}</SampleTableCell>
-                            <SampleTableCell flag={needsSampleReview(sample)}>
+                            <SampleTableCell
+                                flag={SampleUtils.needsReview(sample)}>
                                 {sample.fitConfidence.toFixed(2)}
                             </SampleTableCell>
                             <SampleTableCell>

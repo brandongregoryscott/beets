@@ -10,7 +10,7 @@ import { closeServer } from "../../test/support/start-test-app.js";
 import { SongController } from "../songs/song-controller.js";
 import { SongService } from "../songs/song-service.js";
 
-describe("AuthoringGuard", () => {
+describe("AuthoringDocument", () => {
     it.each([
         [true, undefined, undefined, 201],
         [true, "configured-token", undefined, 201],

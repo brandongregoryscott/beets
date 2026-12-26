@@ -6,4 +6,8 @@ const border = {
     boxShadow: "brutal",
 } as const;
 
-export { border };
+function brutalShadow(color: string, offset = 4): string {
+    return `${offset}px ${offset}px 0 ${color}`;
+}
+
+export { border, brutalShadow };

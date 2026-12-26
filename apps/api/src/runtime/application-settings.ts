@@ -1,6 +1,6 @@
 import type { Logger } from "pino";
 import type { TrustProxy } from "../config/api-config.js";
-import type { FeedbackPolicy } from "../song-stats/feedback-policy.js";
+import type { FeedbackPolicy } from "../song-stats/feedback-limiter.js";
 
 type ApplicationSettings = {
     feedback?: FeedbackPolicy;

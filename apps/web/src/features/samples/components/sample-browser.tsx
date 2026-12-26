@@ -1,7 +1,7 @@
 import type { PreparedSample } from "@beets/common";
 import { Button, Card, Box, Flex } from "@chakra-ui/react";
 import { useState } from "react";
-import { needsSampleReview } from "../utilities/sample-review";
+import { SampleUtils } from "@/utilities/sample-utils";
 import { SampleTable } from "./sample-table";
 
 type SampleBrowserProps = {
@@ -32,7 +32,8 @@ function SampleBrowser(props: SampleBrowserProps) {
                     justifyContent="space-between">
                     <Box fontSize="13px">
                         {samples.length} samples ·{" "}
-                        {samples.filter(needsSampleReview).length} need your ear
+                        {samples.filter(SampleUtils.needsReview).length} need
+                        your ear
                     </Box>
                     <Flex flexWrap="wrap" gap={2}>
                         {(["all", "review", "loops", "chops"] as Filter[]).map(
@@ -75,7 +76,7 @@ function SampleBrowser(props: SampleBrowserProps) {
 
 function matches(sample: PreparedSample, filter: Filter): boolean {
     if (filter === "review") {
-        return needsSampleReview(sample);
+        return SampleUtils.needsReview(sample);
     }
 
     if (filter === "loops") {

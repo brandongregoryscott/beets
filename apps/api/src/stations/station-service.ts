@@ -1,6 +1,7 @@
 import type { Station, StationPosition, StationSnapshot } from "@beets/common";
 import { ApiIdentifiers, SongDocument, StationDocument } from "@beets/common";
 import { Inject, Injectable } from "@nestjs/common";
+import { sum } from "lodash-es";
 import Task from "true-myth/task";
 import type {
     CreateStationResult,
@@ -9,7 +10,6 @@ import type {
 import { PlaylistStore } from "../playlists/playlist-store.js";
 import { SampleStore } from "../samples/sample-store.js";
 import { SongStore } from "../songs/song-store.js";
-import { StationClock } from "./station-clock.js";
 import { StationStore } from "./station-store.js";
 
 type ListStationsError = StationStorageError;
@@ -34,6 +34,52 @@ class StationService {
         @Inject(SampleStore) readonly samples: SampleStore,
         readonly now: () => number = Date.now
     ) {}
+
+    /** Rotation belongs to the API. Restarting it does not change the stored epoch. */
+    static positionAt(
+        snapshot: StationSnapshot,
+        nowMs: number
+    ): StationPosition {
+        const { station } = snapshot;
+        const response: StationPosition = {
+            epochMs: station.epochMs,
+            playlistId: snapshot.playlist.id,
+            position: null,
+            serverNowMs: nowMs,
+            stationId: station.id,
+        };
+        const durations = snapshot.songs.map(
+            (song) => SongDocument.durationSeconds(song.definition) * 1000
+        );
+        const total = sum(durations);
+
+        if (total <= 0 || nowMs < station.epochMs) {
+            return response;
+        }
+
+        const rotationMs = (nowMs - station.epochMs) % total;
+        const cycleStartMs = nowMs - rotationMs;
+        let cursorMs = 0;
+
+        for (let index = 0; index < durations.length; index++) {
+            const endMs = cursorMs + durations[index];
+
+            if (rotationMs < endMs) {
+                response.position = {
+                    endsAtMs: cycleStartMs + endMs,
+                    playlistIndex: index,
+                    songId: snapshot.songs[index].id,
+                    startsAtMs: cycleStartMs + cursorMs,
+                };
+
+                return response;
+            }
+
+            cursorMs = endMs;
+        }
+
+        throw new Error("Cannot resolve station position");
+    }
 
     get(identifier: unknown): Task<StationSnapshot, GetStationError> {
         if (!ApiIdentifiers.isStationId(identifier)) {
@@ -90,7 +136,7 @@ class StationService {
 
     getPosition(identifier: unknown): Task<StationPosition, GetStationError> {
         return this.get(identifier).map((snapshot) =>
-            StationClock.getPosition(snapshot, this.now())
+            StationService.positionAt(snapshot, this.now())
         );
     }
 
