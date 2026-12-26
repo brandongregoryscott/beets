@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiRoutes } from "../src/index.js";
+import { ApiRoutes } from "./api-routes.js";
 
 describe("ApiRoutes", () => {
     it.each([

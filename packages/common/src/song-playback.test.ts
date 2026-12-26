@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { SongPlayback } from "../src/song-playback.js";
+import { SongPlayback } from "./song-playback.js";
 import {
     SongAmbienceFactory,
     SongEventFactory,
     SongFactory,
     SongLayerFactory,
-} from "../src/testing/index.js";
+} from "./testing/index.js";
 
 const arrangedEvent = SongEventFactory.params({
     atBeat: 1.02,

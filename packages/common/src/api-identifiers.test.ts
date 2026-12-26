@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiIdentifiers } from "../src/index.js";
+import { ApiIdentifiers } from "./api-identifiers.js";
 
 describe("ApiIdentifiers", () => {
     it("counts Unicode code points and accepts the full persisted ID range", () => {

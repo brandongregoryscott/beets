@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Values } from "../src/values.js";
+import { Values } from "./values.js";
 
 describe("Values", () => {
     it.each([

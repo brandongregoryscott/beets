@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { StationDocument } from "../src/station-document.js";
+import { StationDocument } from "./station-document.js";
 import {
     PlaylistFactory,
     SongAmbienceFactory,
     SongFactory,
     StationSnapshotFactory,
-} from "../src/testing/index.js";
+} from "./testing/index.js";
 
 const silentSong = SongFactory.params({
     definition: { layers: [], lengthBeats: 4 },

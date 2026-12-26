@@ -29,8 +29,8 @@
         "typecheck": "tsc --noEmit",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
-        "test": "vitest run test/",
-        "test:watch": "vitest --watch test/",
+        "test": "vitest run",
+        "test:watch": "vitest --watch",
         "clean": "node -e \"require('node:fs').rmSync('dist', {recursive:true, force:true})\""
     },
     "dependencies": {

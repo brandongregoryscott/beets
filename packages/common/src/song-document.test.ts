@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { SongDocument } from "../src/song-document.js";
+import { SongDocument } from "./song-document.js";
 import {
     SongEventFactory,
     SongFactory,
     SongLayerFactory,
     SongSectionFactory,
-} from "../src/testing/index.js";
+} from "./testing/index.js";
 
 describe("SongDocument.parse", () => {
     it.each([
