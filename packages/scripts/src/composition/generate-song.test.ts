@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { TrackSeedFactory } from "../test/factories/index.ts";
 import { ProductionFixture } from "../test/production-fixture.ts";
 import { readJsonFile } from "../utilities/read-json-file.ts";
-import { validStation } from "../utilities/validation/station.ts";
+import { validStation } from "../utilities/valid-station.ts";
 import { generateSong, generationLibrary } from "./generate-song.ts";
 import { Producer } from "./producer.ts";
 import { SeedGenerator } from "./seed-generator.ts";

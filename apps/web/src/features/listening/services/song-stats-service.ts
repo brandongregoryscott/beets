@@ -1,6 +1,6 @@
 import type { FeedbackAction, SongStats } from "@beets/common";
-import { ApiEvents, ApiRoutes } from "@beets/common";
-import { isNumber, isObjectLike, isString, sortBy } from "lodash-es";
+import { ApiEvents, ApiRoutes, Values } from "@beets/common";
+import { isString, sortBy } from "lodash-es";
 import { config } from "@/config";
 import { ApiEvents as ApiEventsService } from "@/utilities/api-events";
 
@@ -94,13 +94,7 @@ class SongStatsService {
             `${config.API_URL}${ApiRoutes.songStatsEvents(songId)}`,
             ApiEvents.SongStats,
             (change) => {
-                if (
-                    change != null &&
-                    typeof change === "object" &&
-                    !Array.isArray(change) &&
-                    "songId" in change &&
-                    change.songId === songId
-                ) {
+                if (Values.record(change) && change.songId === songId) {
                     onChange();
                 }
             }
@@ -118,11 +112,7 @@ class SongStatsService {
             const raw = localStorage.getItem(STORAGE_KEY);
             const parsed: unknown = raw == null ? undefined : JSON.parse(raw);
 
-            if (
-                parsed != null &&
-                typeof parsed === "object" &&
-                !Array.isArray(parsed)
-            ) {
+            if (Values.record(parsed)) {
                 for (const [songId, value] of Object.entries(parsed)) {
                     store.set(songId, this.#normalizeInteraction(value));
                 }
@@ -150,19 +140,13 @@ class SongStatsService {
     }
 
     static #normalizeInteraction(value: unknown): SongInteractionRecord {
-        const record =
-            value != null && typeof value === "object" && !Array.isArray(value)
-                ? (value as Record<string, unknown>)
-                : {};
+        const record = Values.record(value) ? value : {};
 
         return {
             disliked: record.disliked === true,
-            lastListenAt:
-                isNumber(record.lastListenAt) &&
-                Number.isFinite(record.lastListenAt) &&
-                record.lastListenAt >= 0
-                    ? record.lastListenAt
-                    : 0,
+            lastListenAt: Values.nonnegative(record.lastListenAt)
+                ? record.lastListenAt
+                : 0,
             liked: record.liked === true,
         };
     }
@@ -260,23 +244,12 @@ class SongStatsService {
 
 /** Counters are nonnegative integers; a transport success is not a valid DTO. */
 function isSongStats(value: unknown): value is SongStats {
-    if (value == null || typeof value !== "object" || Array.isArray(value)) {
-        return false;
-    }
-
-    const counter = (input: unknown): boolean =>
-        isNumber(input) && Number.isSafeInteger(input) && input >= 0;
-
     return (
-        "songId" in value &&
+        Values.record(value) &&
         isString(value.songId) &&
-        !isObjectLike(value.songId) &&
-        "likes" in value &&
-        counter(value.likes) &&
-        "dislikes" in value &&
-        counter(value.dislikes) &&
-        "listens" in value &&
-        counter(value.listens)
+        Values.count(value.likes) &&
+        Values.count(value.dislikes) &&
+        Values.count(value.listens)
     );
 }
 

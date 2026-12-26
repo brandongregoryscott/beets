@@ -1,4 +1,5 @@
-import { isEmpty, isNumber, isObjectLike, isString } from "lodash-es";
+import { Values } from "@beets/common";
+import { isEmpty, isString } from "lodash-es";
 
 // Exception messages and SDK payloads can echo credentials or request bodies.
 // Keep the error type, HTTP status, and source frames; never serialize the object.
@@ -37,8 +38,7 @@ function safeError(value: unknown, depth = 0): SafeError {
 
     if (
         "status" in value &&
-        isNumber(value.status) &&
-        !isObjectLike(value.status) &&
+        Values.finite(value.status) &&
         value.status >= 100 &&
         value.status <= 599
     ) {

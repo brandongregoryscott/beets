@@ -10,10 +10,10 @@ type SampleMetadata = {
     /** Exact rendered duration in seconds. */
     duration: number;
     /** How prep classified the audio. A declared sample type takes precedence. */
-    fit: "ambience" | "near-miss" | "one-shot" | "rhythmic" | "texture";
+    fit: ObjectValues<typeof FitLabels>;
     fitConfidence: number;
     /** Prep operation. Loop finds a loop point without a target duration. */
-    fitStrategy: "loop" | "stretch" | "trim-crossfade" | "trim-fade";
+    fitStrategy: ObjectValues<typeof FitStrategies>;
     /** Attenuation in decibels applied to ambience during prep. */
     gain?: number;
     /** Source folder for a loop or chop. */
@@ -37,6 +37,21 @@ type SampleMetadata = {
 
 type SampleType = ObjectValues<typeof SampleTypes>;
 
+const FitLabels = {
+    Ambience: "ambience",
+    NearMiss: "near-miss",
+    OneShot: "one-shot",
+    Rhythmic: "rhythmic",
+    Texture: "texture",
+} as const;
+
+const FitStrategies = {
+    Loop: "loop",
+    Stretch: "stretch",
+    TrimCrossfade: "trim-crossfade",
+    TrimFade: "trim-fade",
+} as const;
+
 const SampleTypes = {
     Ambience: "ambience",
     ChopSource: "chop-source",
@@ -45,4 +60,4 @@ const SampleTypes = {
 } as const;
 
 export type { SampleMetadata, SampleType };
-export { SampleTypes };
+export { FitLabels, FitStrategies, SampleTypes };

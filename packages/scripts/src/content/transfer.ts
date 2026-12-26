@@ -1,7 +1,7 @@
 import type { RecordModel } from "pocketbase";
 import type PocketBase from "pocketbase";
 import { SongDocument } from "@beets/common";
-import { isEmpty, isObjectLike, isString } from "lodash-es";
+import { isEmpty, isString } from "lodash-es";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -177,10 +177,7 @@ class Transfer {
                                 current.metadata,
                                 body.metadata
                             ) ||
-                            !(
-                                isString(current.audio) &&
-                                !isObjectLike(current.audio)
-                            ) ||
+                            !isString(current.audio) ||
                             isEmpty(current.audio))
                     ) {
                         throw new Error(

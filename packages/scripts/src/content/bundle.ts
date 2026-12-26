@@ -4,8 +4,9 @@ import {
     SampleDocument,
     SongDocument,
     StationDocument,
+    Values,
 } from "@beets/common";
-import { isEmpty, isObjectLike, isString } from "lodash-es";
+import { isEmpty, isString } from "lodash-es";
 import { constants } from "node:fs";
 import { access, readFile, realpath, stat } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -53,7 +54,7 @@ class Bundle {
 
     static parse(input: unknown): ContentBundle {
         if (
-            !record(input) ||
+            !Values.record(input) ||
             input.schemaVersion !== 1 ||
             !Array.isArray(input.samples) ||
             !Array.isArray(input.songs) ||
@@ -67,13 +68,12 @@ class Bundle {
 
         const samples = input.samples.map((value: unknown): BundleSample => {
             if (
-                !record(value) ||
+                !Values.record(value) ||
                 !SongDocument.validId(value.id) ||
-                !(isString(value.name) && !isObjectLike(value.name)) ||
-                isEmpty(value.name.trim()) ||
+                !Values.text(value.name) ||
                 value.name.length > 500 ||
                 value.audio !== `audio/${value.id}.mp3` ||
-                !(isString(value.filename) && !isObjectLike(value.filename)) ||
+                !isString(value.filename) ||
                 !/^[a-zA-Z0-9_.-]+\.mp3$/.test(value.filename)
             ) {
                 throw new Error("Invalid bundle sample or audio path");
@@ -159,10 +159,10 @@ class Bundle {
                     }
 
                     if (
-                        event.offsetSeconds >= sample.metadata.duration ||
-                        (event.durationSeconds !== undefined &&
-                            event.offsetSeconds + event.durationSeconds >
-                                sample.metadata.duration + 0.001)
+                        !SongDocument.eventFitsSample(
+                            event,
+                            sample.metadata.duration
+                        )
                     ) {
                         throw new Error(
                             `Song ${song.id} event ${event.id} exceeds its sample duration`
@@ -208,10 +208,6 @@ class Bundle {
 
         return bundle;
     }
-}
-
-function record(value: unknown): value is Record<string, unknown> {
-    return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 function unique<T extends { id: string }>(

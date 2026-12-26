@@ -1,17 +1,17 @@
-import { isEmpty, isNumber, isString } from "lodash-es";
 import type { StationPosition } from "./types/station-position.js";
 import type { StationSnapshot } from "./types/station-snapshot.js";
 import type { Station } from "./types/station.js";
 import { ApiIdentifiers } from "./api-identifiers.js";
 import { SampleDocument } from "./sample-document.js";
 import { SongDocument } from "./song-document.js";
+import { Values } from "./values.js";
 
 class StationDocument {
     static parse(input: unknown): StationSnapshot {
         if (
-            !record(input) ||
-            !record(input.station) ||
-            !record(input.playlist) ||
+            !Values.record(input) ||
+            !Values.record(input.station) ||
+            !Values.record(input.playlist) ||
             !Array.isArray(input.songs) ||
             !Array.isArray(input.samples)
         ) {
@@ -22,15 +22,15 @@ class StationDocument {
 
         if (
             !SongDocument.validId(station.id) ||
-            !text(station.name) ||
+            !Values.text(station.name) ||
             !(
                 station.slug === "" || ApiIdentifiers.isStationId(station.slug)
             ) ||
-            !positive(station.epochMs) ||
+            !Values.positive(station.epochMs) ||
             !Number.isSafeInteger(station.epochMs) ||
             !SongDocument.validId(playlist.id) ||
             station.playlistId !== playlist.id ||
-            !text(playlist.name) ||
+            !Values.text(playlist.name) ||
             !Array.isArray(playlist.songIds) ||
             playlist.songIds.length !== input.songs.length ||
             !playlist.songIds.every((id) => SongDocument.validId(id))
@@ -70,11 +70,11 @@ class StationDocument {
 
     static parsePosition(input: unknown): StationPosition {
         if (
-            !record(input) ||
+            !Values.record(input) ||
             !SongDocument.validId(input.stationId) ||
             !SongDocument.validId(input.playlistId) ||
-            !positive(input.epochMs) ||
-            !positive(input.serverNowMs)
+            !Values.positive(input.epochMs) ||
+            !Values.positive(input.serverNowMs)
         ) {
             throw new Error("Invalid station timing response");
         }
@@ -83,12 +83,12 @@ class StationDocument {
 
         if (
             position !== null &&
-            (!record(position) ||
+            (!Values.record(position) ||
                 !SongDocument.validId(position.songId) ||
                 !Number.isSafeInteger(position.playlistIndex) ||
                 (position.playlistIndex as number) < 0 ||
-                !positive(position.startsAtMs) ||
-                !positive(position.endsAtMs) ||
+                !Values.positive(position.startsAtMs) ||
+                !Values.positive(position.endsAtMs) ||
                 position.endsAtMs <= position.startsAtMs)
         ) {
             throw new Error("Invalid station song position");
@@ -99,13 +99,13 @@ class StationDocument {
 
     static parseStation(input: unknown): Station {
         if (
-            !record(input) ||
+            !Values.record(input) ||
             !SongDocument.validId(input.id) ||
-            !text(input.name) ||
+            !Values.text(input.name) ||
             input.name.length > 200 ||
             !(input.slug === "" || ApiIdentifiers.isStationId(input.slug)) ||
             !SongDocument.validId(input.playlistId) ||
-            !positive(input.epochMs) ||
+            !Values.positive(input.epochMs) ||
             !Number.isSafeInteger(input.epochMs)
         ) {
             throw new Error(
@@ -121,18 +121,6 @@ class StationDocument {
             slug: input.slug as string,
         };
     }
-}
-
-function record(value: unknown): value is Record<string, unknown> {
-    return value != null && typeof value === "object" && !Array.isArray(value);
-}
-
-function text(value: unknown): value is string {
-    return isString(value) && !isEmpty(value.trim());
-}
-
-function positive(value: unknown): value is number {
-    return isNumber(value) && Number.isFinite(value) && value > 0;
 }
 
 export { StationDocument };

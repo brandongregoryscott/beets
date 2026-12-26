@@ -1,5 +1,5 @@
 import type Result from "true-myth/result";
-import { isNumber } from "lodash-es";
+import { Values } from "@beets/common";
 import { err, ok } from "true-myth/result";
 import type { FeedbackOverrides } from "../config/api-config.js";
 
@@ -23,21 +23,14 @@ class FeedbackPolicies {
         let policy: FeedbackPolicy = { maxRequests: 2, windowSeconds: 60 };
         const limits = settings.rateLimits;
 
-        if (
-            limits != null &&
-            typeof limits === "object" &&
-            "rules" in limits &&
-            Array.isArray(limits.rules)
-        ) {
+        if (Values.record(limits) && Array.isArray(limits.rules)) {
             // Prefer the current label. Older labels are adopted once on boot;
             // Node never mutates PocketBase settings or disables its own limit.
-            const rules = limits.rules as Record<string, unknown>[];
+            const rules = limits.rules.filter(Values.record);
             const rule = labels
                 .flatMap((label) =>
                     rules.filter(
                         (item) =>
-                            item != null &&
-                            typeof item === "object" &&
                             item.label === label &&
                             (item.audience === "" || item.audience === "@guest")
                     )
@@ -48,12 +41,8 @@ class FeedbackPolicies {
                 const { duration, maxRequests } = rule;
 
                 if (
-                    !isNumber(maxRequests) ||
-                    !Number.isSafeInteger(maxRequests) ||
-                    maxRequests < 1 ||
-                    !isNumber(duration) ||
-                    !Number.isSafeInteger(duration) ||
-                    duration < 1 ||
+                    !Values.positiveInteger(maxRequests) ||
+                    !Values.positiveInteger(duration) ||
                     duration > Number.MAX_SAFE_INTEGER / 1000
                 ) {
                     return err({ kind: "invalid-feedback-policy" });

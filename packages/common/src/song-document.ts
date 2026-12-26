@@ -1,12 +1,30 @@
-import { uniq, isEmpty, isString, isNumber, isPlainObject } from "lodash-es";
+import { isPlainObject, isString, uniq } from "lodash-es";
 import type { SongDefinition } from "./types/song-definition.js";
+import type { SongEvent } from "./types/song-event.js";
 import type { Song } from "./types/song.js";
 import { ADJECTIVES, NOUNS } from "./constants/index.js";
+import { Values } from "./values.js";
+
+/** Rendered durations are rounded, so allow a millisecond. */
+const DURATION_TOLERANCE_SECONDS = 0.001;
 
 /** Shared validation for CLI output, editor imports and API writes. */
 class SongDocument {
     static durationSeconds(definition: SongDefinition): number {
         return (definition.lengthBeats * 60) / definition.bpm;
+    }
+
+    /** Whether an event starts and ends inside its sample. */
+    static eventFitsSample(
+        event: Pick<SongEvent, "durationSeconds" | "offsetSeconds">,
+        sampleSeconds: number
+    ): boolean {
+        const end = event.offsetSeconds + (event.durationSeconds ?? 0);
+
+        return (
+            event.offsetSeconds < sampleSeconds &&
+            end <= sampleSeconds + DURATION_TOLERANCE_SECONDS
+        );
     }
 
     static generateTitle(random = Math.random, previousTitle?: string): string {
@@ -22,9 +40,9 @@ class SongDocument {
 
     static parse(input: unknown): Song {
         if (
-            !record(input) ||
+            !Values.record(input) ||
             !this.validId(input.id) ||
-            !text(input.title) ||
+            !Values.text(input.title) ||
             input.title.length > 200
         ) {
             throw new Error(
@@ -52,17 +70,17 @@ class SongDocument {
 
     static #definition(value: unknown): void {
         if (
-            !record(value) ||
+            !Values.record(value) ||
             value.schemaVersion !== 1 ||
             value.beatsPerBar !== 4 ||
-            !positive(value.bpm) ||
+            !Values.positive(value.bpm) ||
             value.bpm > 300 ||
-            !positive(value.lengthBeats) ||
+            !Values.positive(value.lengthBeats) ||
             value.lengthBeats > 65536 ||
-            !nonnegative(value.fadeOutSeconds) ||
+            !Values.nonnegative(value.fadeOutSeconds) ||
             value.fadeOutSeconds > (value.lengthBeats * 60) / value.bpm ||
-            !text(value.key) ||
-            !text(value.mode) ||
+            !Values.text(value.key) ||
+            !Values.text(value.mode) ||
             !Array.isArray(value.layers) ||
             !Array.isArray(value.ambience) ||
             !Array.isArray(value.sections)
@@ -77,11 +95,11 @@ class SongDocument {
 
         for (const layer of value.layers) {
             if (
-                !record(layer) ||
-                !text(layer.id) ||
+                !Values.record(layer) ||
+                !Values.text(layer.id) ||
                 layerIds.has(layer.id) ||
-                !text(layer.name) ||
-                !unit(layer.gain) ||
+                !Values.text(layer.name) ||
+                !Values.unit(layer.gain) ||
                 !Array.isArray(layer.events)
             ) {
                 throw new Error("Invalid or duplicate song layer");
@@ -92,9 +110,9 @@ class SongDocument {
             if (
                 layer.sampleGains !== undefined &&
                 (!isPlainObject(layer.sampleGains) ||
-                    !record(layer.sampleGains) ||
+                    !Values.record(layer.sampleGains) ||
                     Object.entries(layer.sampleGains).some(
-                        ([id, gain]) => !this.validId(id) || !unit(gain)
+                        ([id, gain]) => !this.validId(id) || !Values.unit(gain)
                     ))
             ) {
                 throw new Error("Invalid song sample gain");
@@ -102,20 +120,20 @@ class SongDocument {
 
             for (const event of layer.events) {
                 if (
-                    !record(event) ||
-                    !text(event.id) ||
+                    !Values.record(event) ||
+                    !Values.text(event.id) ||
                     eventIds.has(event.id) ||
                     !this.validId(event.sampleId) ||
-                    !nonnegative(event.atBeat) ||
+                    !Values.nonnegative(event.atBeat) ||
                     event.atBeat >= value.lengthBeats ||
-                    !nonnegative(event.offsetSeconds) ||
-                    !positive(event.playbackRate) ||
+                    !Values.nonnegative(event.offsetSeconds) ||
+                    !Values.positive(event.playbackRate) ||
                     event.playbackRate > 16 ||
-                    !unit(event.velocity) ||
-                    !nonnegative(event.fadeInSeconds) ||
-                    !nonnegative(event.fadeOutSeconds) ||
+                    !Values.unit(event.velocity) ||
+                    !Values.nonnegative(event.fadeInSeconds) ||
+                    !Values.nonnegative(event.fadeOutSeconds) ||
                     (event.durationSeconds !== undefined &&
-                        !positive(event.durationSeconds))
+                        !Values.positive(event.durationSeconds))
                 ) {
                     throw new Error("Invalid or duplicate song event");
                 }
@@ -126,10 +144,10 @@ class SongDocument {
 
         for (const bed of value.ambience) {
             if (
-                !record(bed) ||
+                !Values.record(bed) ||
                 !this.validId(bed.sampleId) ||
-                !unit(bed.gain) ||
-                !nonnegative(bed.fadeSeconds)
+                !Values.unit(bed.gain) ||
+                !Values.nonnegative(bed.fadeSeconds)
             ) {
                 throw new Error("Invalid song ambience");
             }
@@ -139,12 +157,12 @@ class SongDocument {
 
         for (const section of value.sections) {
             if (
-                !record(section) ||
-                !text(section.id) ||
+                !Values.record(section) ||
+                !Values.text(section.id) ||
                 sectionIds.has(section.id) ||
-                !text(section.name) ||
-                !nonnegative(section.startBeat) ||
-                !positive(section.lengthBeats) ||
+                !Values.text(section.name) ||
+                !Values.nonnegative(section.startBeat) ||
+                !Values.positive(section.lengthBeats) ||
                 section.startBeat + section.lengthBeats > value.lengthBeats
             ) {
                 throw new Error("Invalid song section");
@@ -153,26 +171,6 @@ class SongDocument {
             sectionIds.add(section.id);
         }
     }
-}
-
-function record(value: unknown): value is Record<string, unknown> {
-    return value != null && typeof value === "object" && !Array.isArray(value);
-}
-
-function text(value: unknown): value is string {
-    return isString(value) && !isEmpty(value.trim());
-}
-
-function nonnegative(value: unknown): value is number {
-    return isNumber(value) && Number.isFinite(value) && value >= 0;
-}
-
-function positive(value: unknown): value is number {
-    return nonnegative(value) && value > 0;
-}
-
-function unit(value: unknown): value is number {
-    return nonnegative(value) && value <= 1;
 }
 
 export { SongDocument };
