@@ -2,6 +2,64 @@ import { describe, expect, it } from "vitest";
 import { RenderPlanner } from "./render-plan.ts";
 
 describe("RenderPlanner", () => {
+    describe("ambienceGain", () => {
+        it("turns down a bed louder than the target", () => {
+            const gain = RenderPlanner.ambienceGain({
+                lufs: -5.9,
+                truePeak: -0.8,
+            });
+
+            expect(gain).toBe(-18.1);
+        });
+
+        it("leaves a bed quieter than the target alone", () => {
+            const gain = RenderPlanner.ambienceGain({
+                lufs: -39.9,
+                truePeak: -7.5,
+            });
+
+            expect(gain).toBe(0);
+        });
+
+        it("never boosts, because a quiet bed is a decision", () => {
+            // loudnorm is two-way, which is why ambience opts out of it: at a
+            // musical target it would lift a vinyl noise floor into a roar.
+            const gain = RenderPlanner.ambienceGain({
+                lufs: -60,
+                truePeak: -30,
+            });
+
+            expect(gain).toBe(0);
+        });
+
+        it("trims a clipped bed even when its loudness is fine", () => {
+            const gain = RenderPlanner.ambienceGain({
+                lufs: -21,
+                truePeak: 0.7,
+            });
+
+            expect(gain).toBe(-3.7);
+        });
+
+        it("takes whichever of loudness and peak asks for more", () => {
+            const gain = RenderPlanner.ambienceGain({
+                lufs: -23.2,
+                truePeak: -1,
+            });
+
+            expect(gain).toBe(-2);
+        });
+
+        it("leaves a bed too short to measure alone", () => {
+            const gain = RenderPlanner.ambienceGain({
+                lufs: null,
+                truePeak: -0.5,
+            });
+
+            expect(gain).toBe(0);
+        });
+    });
+
     describe("build", () => {
         it("levels and pins the exact sample count", () => {
             const result = RenderPlanner.build({
@@ -42,7 +100,7 @@ describe("RenderPlanner", () => {
 
         it("attenuates by an exact gain instead of levelling", () => {
             // Ambience's alternative to loudnorm: one-way, so a bed is only
-            // ever turned down. See AmbienceLevel for why it cannot be
+            // ever turned down. See ambienceGain for why it cannot be
             // loudnorm.
             const result = RenderPlanner.build({
                 duration: 8,

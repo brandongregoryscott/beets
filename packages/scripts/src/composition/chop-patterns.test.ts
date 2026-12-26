@@ -1,16 +1,15 @@
 import { sortBy } from "lodash-es";
 import { describe, expect, it } from "vitest";
-import type { ChopProfile } from "./chop-profiles.ts";
+import type { ChopProfile } from "./chop-patterns.ts";
 import { SeededRandom } from "../utilities/seeded-random.ts";
-import { ChopGenerator } from "./chop-generator.ts";
-import { ChopProfiles } from "./chop-profiles.ts";
+import { ChopPatterns } from "./chop-patterns.ts";
 
 const BOOM_BAP = requireProfile("boombap");
 
 const HIP_HOP = requireProfile("hip-hop");
 
 function requireProfile(genre: string): ChopProfile {
-    const profile = ChopProfiles.forGenre(genre);
+    const profile = ChopPatterns.profileForGenre(genre);
 
     if (profile == null) {
         throw new Error(`No profile for ${genre}`);
@@ -25,7 +24,7 @@ function generate(
     profile: ChopProfile = BOOM_BAP,
     steps = 16
 ) {
-    return ChopGenerator.generate({
+    return ChopPatterns.generate({
         profile,
         random: new SeededRandom(seed),
         sliceCount,
@@ -37,13 +36,13 @@ function generate(
 function faithfulRate(seeds: number[]): number {
     const hits = seeds.flatMap((seed) => generate(seed));
     const faithful = hits.filter(
-        (hit) => hit.slice === ChopGenerator.naturalSlice(hit.step, 16, 8)
+        (hit) => hit.slice === ChopPatterns.naturalSlice(hit.step, 16, 8)
     );
 
     return faithful.length / hits.length;
 }
 
-describe("ChopGenerator", () => {
+describe("ChopPatterns", () => {
     describe("generate", () => {
         it("is deterministic for a seed", () => {
             expect(generate(42)).toEqual(generate(42));
@@ -117,7 +116,7 @@ describe("ChopGenerator", () => {
                     hits.filter(
                         (hit) =>
                             hit.slice ===
-                            ChopGenerator.naturalSlice(hit.step, 32, 8)
+                            ChopPatterns.naturalSlice(hit.step, 32, 8)
                     ).length / hits.length
                 );
             };
@@ -155,14 +154,35 @@ describe("ChopGenerator", () => {
 
     describe("naturalSlice", () => {
         it("spreads slices evenly across the bar", () => {
-            expect(ChopGenerator.naturalSlice(0, 16, 4)).toBe(0);
-            expect(ChopGenerator.naturalSlice(4, 16, 4)).toBe(1);
-            expect(ChopGenerator.naturalSlice(8, 16, 4)).toBe(2);
-            expect(ChopGenerator.naturalSlice(12, 16, 4)).toBe(3);
+            expect(ChopPatterns.naturalSlice(0, 16, 4)).toBe(0);
+            expect(ChopPatterns.naturalSlice(4, 16, 4)).toBe(1);
+            expect(ChopPatterns.naturalSlice(8, 16, 4)).toBe(2);
+            expect(ChopPatterns.naturalSlice(12, 16, 4)).toBe(3);
         });
 
         it("never runs past the last slice", () => {
-            expect(ChopGenerator.naturalSlice(16, 16, 4)).toBe(3);
+            expect(ChopPatterns.naturalSlice(16, 16, 4)).toBe(3);
+        });
+    });
+
+    describe("profileForGenre", () => {
+        it("has no profile for an unknown genre", () => {
+            expect(ChopPatterns.profileForGenre("polka")).toBeUndefined();
+        });
+
+        it("covers a full bar of sixteenths", () => {
+            ["boombap", "hip-hop"].forEach((genre) => {
+                expect(requireProfile(genre).steps).toHaveLength(16);
+            });
+        });
+
+        it("keeps every density band satisfiable", () => {
+            ["boombap", "hip-hop"].forEach((genre) => {
+                const profile = requireProfile(genre);
+
+                expect(profile.minDensity).toBeLessThan(profile.maxDensity);
+                expect(profile.maxDensity).toBeLessThanOrEqual(1);
+            });
         });
     });
 });

@@ -27,14 +27,50 @@ type RenderPlanOptions = {
     targetDuration: null | number;
 };
 
+type AmbienceGainOptions = {
+    /** Measured integrated loudness, LUFS; null when it could not be measured */
+    lufs: null | number;
+
+    /** Measured true peak, dBTP */
+    truePeak: number;
+};
+
 const EDGE_FADE_SECONDS = 0.005;
 
 const RENDER_RATE = 48000;
+
+// Typical textures measure -21 to -25 LUFS.
+const TARGET_LUFS = -24;
+
+/**
+ * Highest true peak a bed may reach, dBTP. Catches clipped beds that measure
+ * quiet overall.
+ */
+const CEILING_DBTP = -3;
 
 /**
  * Turns a fit decision into an ffmpeg filter chain. Input is already stretched.
  */
 class RenderPlanner {
+    /**
+     * Decibels to turn a bed down by, never positive. Only attenuates; loudnorm
+     * would also boost quiet beds into a roar.
+     */
+    static ambienceGain(options: AmbienceGainOptions): number {
+        const { lufs, truePeak } = options;
+
+        // Too short to measure, so leave it alone.
+        if (lufs == null) {
+            return 0;
+        }
+
+        const forLoudness = TARGET_LUFS - lufs;
+        const forPeak = CEILING_DBTP - truePeak;
+
+        // One decimal keeps the filter string and manifest readable.
+        return Math.round(Math.min(0, forLoudness, forPeak) * 10) / 10;
+    }
+
     static build(options: RenderPlanOptions): RenderPlan {
         const {
             duration,

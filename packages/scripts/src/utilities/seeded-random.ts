@@ -1,8 +1,8 @@
-import { isEmpty } from "lodash-es";
+import { isEmpty, sum } from "lodash-es";
 
 /**
- * A seeded stream of pseudo-random numbers (mulberry32). Use CoreUtils.random
- * for a single choice.
+ * A seeded stream of pseudo-random numbers (mulberry32). Use the static
+ * methods for a single choice.
  */
 class SeededRandom {
     #state: number;
@@ -17,6 +17,56 @@ class SeededRandom {
         this.#state = avalanche(
             Math.imul(whole | 0, 0x27d4eb2d) ^ Math.floor(fraction * 2 ** 24)
         );
+    }
+
+    static hashString(value: string) {
+        let hash = 5381;
+
+        for (let charIndex = 0; charIndex < value.length; charIndex += 1) {
+            hash = (hash * 33) ^ value.charCodeAt(charIndex);
+        }
+
+        return hash >>> 0;
+    }
+
+    /** Returns a quasi-random number between 0-1 based on given seed number */
+    static random(seed: number) {
+        const scaled = Math.sin(seed) * 10000;
+
+        return scaled - Math.floor(scaled);
+    }
+
+    /** Returns a quasi-random number between min-max based on given seed number */
+    static randomFromInterval(min: number, max: number, seed: number) {
+        return Math.floor(SeededRandom.random(seed) * (max - min + 1) + min);
+    }
+
+    /**
+     * Select an index using one explicit draw in [0, 1). Callers own random
+     * streams, weight policy and the fallback when no positive weight exists.
+     */
+    static weightedIndex(
+        weights: readonly number[],
+        draw: number
+    ): number | undefined {
+        const total = sum(weights);
+
+        if (total <= 0) {
+            return undefined;
+        }
+
+        let remaining = draw * total;
+
+        for (let index = 0; index < weights.length; index += 1) {
+            remaining -= weights[index];
+
+            if (remaining < 0) {
+                return index;
+            }
+        }
+
+        // Floating point subtraction can leave a small remainder.
+        return weights.length - 1;
     }
 
     /** Next value in [0, 1). */

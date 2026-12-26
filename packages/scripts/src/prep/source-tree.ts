@@ -1,8 +1,9 @@
 import type { SampleType, DrumRole } from "@beets/common";
 import { isEmpty } from "lodash-es";
-import { readdir } from "node:fs/promises";
-import { extname, join, relative, sep } from "node:path";
-import { DrumRoleUtils } from "./drum-role-utils.ts";
+import { readdir, stat } from "node:fs/promises";
+import { homedir } from "node:os";
+import { extname, join, relative, sep, resolve } from "node:path";
+import { SourceName } from "./source-name.ts";
 
 type SourceFile = {
     /** Bank the sample came from, for drums: the folder under drums/ */
@@ -51,6 +52,11 @@ class SourceTree {
 
             return parsed == null ? [] : [parsed];
         });
+    }
+
+    /** macOS staging paths may be case-insensitive and normalize Unicode. */
+    static outputKey(id: string): string {
+        return id.normalize("NFC").toLowerCase();
     }
 
     /**
@@ -103,8 +109,63 @@ class SourceTree {
             type,
             ...(bank == null ? {} : { bank }),
             ...(group == null ? {} : { group }),
-            ...(hasRole ? { role: DrumRoleUtils.fromFolder(roleFolder) } : {}),
+            ...(hasRole ? { role: SourceName.drumRole(roleFolder) } : {}),
         };
+    }
+
+    static requireFreeVariant(
+        source: SourceFile,
+        variantId: string,
+        sourcePaths?: ReadonlyMap<string, string>
+    ): void {
+        const claimed = sourcePaths?.get(SourceTree.outputKey(variantId));
+
+        if (claimed != null) {
+            throw new Error(
+                `${source.path} generates "${variantId}.mp3", which is also used by ${claimed}`
+            );
+        }
+    }
+
+    static async requireRoot(directory: string): Promise<void> {
+        const entry = await stat(directory).catch(
+            (error: NodeJS.ErrnoException) => {
+                if (error.code === "ENOENT") {
+                    throw new Error(
+                        `Sample source directory does not exist: ${directory}. Set SAMPLES_SOURCE_DIR in packages/scripts/.env.local to your source library.`
+                    );
+                }
+
+                throw error;
+            }
+        );
+
+        if (!entry.isDirectory()) {
+            throw new Error(
+                `Sample source path is not a directory: ${directory}`
+            );
+        }
+    }
+
+    static resolveRoot(
+        scriptsRoot: string,
+        configured = process.env.SAMPLES_SOURCE_DIR
+    ): string {
+        const directory = configured?.trim();
+
+        if (directory == null || isEmpty(directory)) {
+            return join(scriptsRoot, "samples-src");
+        }
+
+        if (directory === "~") {
+            return homedir();
+        }
+
+        if (directory.startsWith("~/")) {
+            return resolve(homedir(), directory.slice(2));
+        }
+
+        return resolve(scriptsRoot, directory);
     }
 
     static get audioExtensions(): string[] {

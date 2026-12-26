@@ -2,7 +2,7 @@ import type { DrumRole, PreparedSample } from "@beets/common";
 import { groupBy, isEmpty } from "lodash-es";
 import type { StationConfig } from "../types/index.ts";
 import type { TheoryContext } from "./music-theory.ts";
-import { KeyCompatibility } from "./key-compatibility.ts";
+import { MusicTheory } from "./music-theory.ts";
 
 const DEFAULT_BASS_GROUP = "bass";
 
@@ -109,7 +109,7 @@ class SamplePools {
                         sample.type === "loop" &&
                         sample.id.startsWith(`${station.id}/`) &&
                         sample.bars != null &&
-                        KeyCompatibility.matches(sample, {
+                        MusicTheory.isCompatible(sample, {
                             key: context.tonic,
                             mode: context.mode,
                         }) &&

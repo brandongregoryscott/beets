@@ -1,4 +1,3 @@
-/* eslint-disable max-lines */
 import type { PreparedSample } from "@beets/common";
 import { isEmpty, uniq } from "lodash-es";
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
@@ -15,16 +14,12 @@ import { Chroma } from "../dsp/chroma.ts";
 import { Envelope } from "../dsp/envelope.ts";
 import { Onsets } from "../dsp/onsets.ts";
 import { readJsonFile } from "../utilities/read-json-file.ts";
-import { AmbienceLevel } from "./ambience-level.ts";
-import { FilenameKey } from "./filename-key.ts";
-import { FilenameTempo } from "./filename-tempo.ts";
 import { Library } from "./library.ts";
-import { OutputPaths } from "./output-paths.ts";
 import { RenderPlanner } from "./render-plan.ts";
 import { SamplePrepCache, prepFingerprint } from "./sample-prep-cache.ts";
 import { SampleRenderer } from "./sample-renderer.ts";
-import { requireSampleSourceRoot } from "./sample-source-root.ts";
 import { Slices } from "./slices.ts";
+import { SourceName } from "./source-name.ts";
 import { SourceTree } from "./source-tree.ts";
 
 type PrepareSamplesOptions = {
@@ -84,7 +79,7 @@ class SamplePrep {
             onsetCount: onsets.onsets.length,
             periodicity: onsets.periodicity,
             // A tempo in the name fixes the bar count.
-            sourceBpm: FilenameTempo.parse(file.id),
+            sourceBpm: SourceName.tempo(file.id),
             sustainRatio: envelope.sustainRatio,
             targetBpm: station.bpm,
             type,
@@ -103,7 +98,9 @@ class SamplePrep {
         if ("gain" in override) {
             gainDb = override.gain ?? 0;
         } else if (isAmbience) {
-            gainDb = AmbienceLevel.gainFor(await Ffmpeg.loudness(file.path));
+            gainDb = RenderPlanner.ambienceGain(
+                await Ffmpeg.loudness(file.path)
+            );
         }
 
         const plan = RenderPlanner.build({
@@ -127,7 +124,7 @@ class SamplePrep {
         const hasKey = type === "chop-source" || type === "loop";
 
         // Explicit overrides take precedence over filename tags and chroma estimates.
-        const named = hasKey ? FilenameKey.parse(file.id) : null;
+        const named = hasKey ? SourceName.key(file.id) : null;
         const estimate = hasKey
             ? Chroma.estimateKey(samples, Ffmpeg.analysisRate)
             : { confidence: 0, key: null, mode: null };
@@ -214,7 +211,7 @@ class SamplePrep {
             verbose = false,
         } = options;
 
-        await requireSampleSourceRoot(sourceRoot);
+        await SourceTree.requireRoot(sourceRoot);
 
         const files = await SourceTree.discover(sourceRoot);
 
@@ -264,7 +261,7 @@ class SamplePrep {
                 return [];
             }
 
-            const output = OutputPaths.key(file.id);
+            const output = SourceTree.outputKey(file.id);
             const claimed = sourcePaths.get(output);
 
             if (claimed != null) {
@@ -320,7 +317,7 @@ class SamplePrep {
 
                 prepared.variants.forEach((variant) => {
                     if (reused) {
-                        OutputPaths.requireFreeVariant(
+                        SourceTree.requireFreeVariant(
                             file,
                             variant.id,
                             sourcePaths

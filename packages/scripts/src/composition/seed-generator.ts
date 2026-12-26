@@ -6,10 +6,7 @@ import type {
     StationSeeds,
     TrackSeed,
 } from "../types/index.ts";
-import { CoreUtils } from "../utilities/core-utils.ts";
 import { SeededRandom } from "../utilities/seeded-random.ts";
-import { weightedIndex } from "../utilities/weighted-index.ts";
-import { KeyCompatibility } from "./key-compatibility.ts";
 import { MusicTheory } from "./music-theory.ts";
 
 /**
@@ -116,7 +113,7 @@ class SeedGenerator {
     static proposeOne(options: CandidateOptions): TrackSeed {
         const { index, library, station } = options;
         const profile = station.seeds ?? DEFAULT_SEEDS;
-        const hash = CoreUtils.hashString(`${station.id}:${String(index)}`);
+        const hash = SeededRandom.hashString(`${station.id}:${String(index)}`);
         const random = new SeededRandom(hash);
 
         const tonality = pickTonality({ library, station }, random);
@@ -155,7 +152,7 @@ class SeedGenerator {
                         (group == null || sample.group === group)
                 )
                 .flatMap((sample) => {
-                    const parent = KeyCompatibility.parentMajor(sample);
+                    const parent = MusicTheory.parentMajor(sample);
 
                     return parent == null ? [] : [parent];
                 })
@@ -163,7 +160,7 @@ class SeedGenerator {
 
         return TONALITIES.filter((tonality) =>
             served.has(
-                KeyCompatibility.parentMajor({
+                MusicTheory.parentMajor({
                     key: tonality.tonic,
                     mode: tonality.mode,
                 }) ?? -1
@@ -218,7 +215,7 @@ function pickMode(
     random: SeededRandom
 ): string {
     const modes = sortBy(uniq(pool.map((tonality) => tonality.mode)));
-    const index = weightedIndex(
+    const index = SeededRandom.weightedIndex(
         modes.map((mode) => weights[mode] ?? 0),
         random.next()
     );
@@ -231,7 +228,7 @@ function pickProgression(
     random: SeededRandom
 ): SeedProgression {
     const weights = progressions.map((progression) => progression.weight ?? 1);
-    const index = weightedIndex(weights, random.next());
+    const index = SeededRandom.weightedIndex(weights, random.next());
 
     return (
         progressions[index ?? progressions.length - 1] ??

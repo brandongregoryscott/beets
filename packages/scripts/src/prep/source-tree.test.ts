@@ -1,10 +1,12 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach } from "vitest";
 import { SourceTree } from "./source-tree.ts";
 
 const ROOT = "/repo/packages/scripts/samples-src";
+
+let temporary: string | undefined;
 
 describe("SourceTree", () => {
     it("rejects unreadable source trees before preparation can prune assets", async () => {
@@ -169,6 +171,77 @@ describe("SourceTree", () => {
             }
 
             expect(moved.id).toBe(original.id);
+        });
+    });
+
+    describe("resolveRoot", () => {
+        it.each(["", "   "])(
+            "preserves the local default for %s",
+            (configured) => {
+                expect(
+                    SourceTree.resolveRoot("/repo/packages/scripts", configured)
+                ).toBe("/repo/packages/scripts/samples-src");
+            }
+        );
+
+        it("accepts an absolute external directory", () => {
+            expect(
+                SourceTree.resolveRoot(
+                    "/repo/packages/scripts",
+                    "/audio/Source Library"
+                )
+            ).toBe("/audio/Source Library");
+        });
+
+        it("resolves relative paths from the scripts package, independent of cwd", () => {
+            expect(
+                SourceTree.resolveRoot("/repo/packages/scripts", "../../audio")
+            ).toBe("/repo/audio");
+        });
+
+        it("expands the home directory", () => {
+            expect(
+                SourceTree.resolveRoot(
+                    "/repo/packages/scripts",
+                    "~/Music/samples"
+                )
+            ).toBe(join(homedir(), "Music/samples"));
+        });
+    });
+
+    describe("requireRoot", () => {
+        afterEach(async () => {
+            if (temporary == null) {
+                return;
+            }
+
+            await rm(temporary, { force: true, recursive: true });
+            temporary = undefined;
+        });
+
+        it("accepts a source directory", async () => {
+            temporary = await mkdtemp(join(tmpdir(), "sample-root-"));
+            await expect(
+                SourceTree.requireRoot(temporary)
+            ).resolves.toBeUndefined();
+        });
+
+        it("reports a missing configured directory", async () => {
+            temporary = await mkdtemp(join(tmpdir(), "sample-root-"));
+            await expect(
+                SourceTree.requireRoot(join(temporary, "missing"))
+            ).rejects.toThrow("Set SAMPLES_SOURCE_DIR");
+        });
+
+        it("rejects a file used as a directory", async () => {
+            temporary = await mkdtemp(join(tmpdir(), "sample-root-"));
+
+            const file = join(temporary, "source.wav");
+
+            await writeFile(file, "audio");
+            await expect(SourceTree.requireRoot(file)).rejects.toThrow(
+                "not a directory"
+            );
         });
     });
 });
