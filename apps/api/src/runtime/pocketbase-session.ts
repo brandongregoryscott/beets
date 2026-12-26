@@ -1,5 +1,6 @@
 import type PocketBase from "pocketbase";
-import { isNumber, isObjectLike, isString } from "lodash-es";
+import { Values } from "@beets/common";
+import { isString } from "lodash-es";
 import { ClientResponseError, isTokenExpired } from "pocketbase";
 import { err, ok } from "true-myth/result";
 import Task, { fromResult, tryOrElse } from "true-myth/task";
@@ -63,7 +64,6 @@ class PocketbaseSession {
                 const uniqueId = indexes.some(
                     (index) =>
                         isString(index) &&
-                        !isObjectLike(index) &&
                         /^CREATEUNIQUEINDEX(?:IFNOTEXISTS)?[a-z0-9_]+ONsongStats\(songId\)$/i.test(
                             index.replace(/[\s"`\[\];]/g, "")
                         )
@@ -97,9 +97,7 @@ class PocketbaseSession {
                 { enabled?: unknown; maxRequests?: unknown } | undefined;
 
             return batch?.enabled === true &&
-                isNumber(batch.maxRequests) &&
-                !isObjectLike(batch.maxRequests) &&
-                batch.maxRequests >= 1
+                Values.positiveInteger(batch.maxRequests)
                 ? Task.resolve(settings)
                 : Task.reject<Record<string, unknown>, DependencyError>({
                       kind: "batch-disabled",

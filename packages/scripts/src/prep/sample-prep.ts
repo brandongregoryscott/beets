@@ -14,7 +14,7 @@ import { Chroma } from "../dsp/chroma.ts";
 import { Envelope } from "../dsp/envelope.ts";
 import { Onsets } from "../dsp/onsets.ts";
 import { readJsonFile } from "../utilities/read-json-file.ts";
-import { validStation } from "../utilities/validation/station.ts";
+import { validStation } from "../utilities/valid-station.ts";
 import { AmbienceLevel } from "./ambience-level.ts";
 import { FilenameKey } from "./filename-key.ts";
 import { FilenameTempo } from "./filename-tempo.ts";

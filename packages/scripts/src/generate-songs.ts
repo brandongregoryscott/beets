@@ -9,7 +9,7 @@ import {
 } from "./composition/generate-song.ts";
 import { SeedGenerator } from "./composition/seed-generator.ts";
 import { readJsonFile } from "./utilities/read-json-file.ts";
-import { validStation } from "./utilities/validation/station.ts";
+import { validStation } from "./utilities/valid-station.ts";
 
 class GenerateSongs extends Command {
     static override description =

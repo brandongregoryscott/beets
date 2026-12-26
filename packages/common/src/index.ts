@@ -11,4 +11,5 @@ export * from "./song-document.js";
 export * from "./song-playback.js";
 export * from "./station-document.js";
 export type * from "./types/index.js";
-export { SampleTypes } from "./types/sample-metadata.js";
+export { FitStrategies, SampleTypes } from "./types/sample-metadata.js";
+export * from "./values.js";

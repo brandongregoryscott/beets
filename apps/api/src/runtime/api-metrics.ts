@@ -6,7 +6,7 @@ import {
     Registry,
 } from "@prometheus-io/client";
 import express from "express";
-import { isObjectLike, isString } from "lodash-es";
+import { isString } from "lodash-es";
 
 /** Application-scoped metrics, served independently of the public API. */
 class ApiMetrics {
@@ -57,10 +57,7 @@ class ApiMetrics {
                         ].includes(request.method)
                             ? request.method
                             : "OTHER",
-                        route:
-                            isString(route) && !isObjectLike(route)
-                                ? route
-                                : "__unmatched__",
+                        route: isString(route) ? route : "__unmatched__",
                         status_code: String(response.statusCode),
                     },
                     Number(process.hrtime.bigint() - start) / 1e9

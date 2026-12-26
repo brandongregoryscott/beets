@@ -1,4 +1,5 @@
-import { isEmpty, isObjectLike, isString } from "lodash-es";
+import { Values } from "@beets/common";
+import { isEmpty, isString } from "lodash-es";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -106,12 +107,9 @@ class Ffmpeg {
         }
 
         if (
-            parsed == null ||
-            typeof parsed !== "object" ||
-            !("input_i" in parsed) ||
-            !(isString(parsed.input_i) && !isObjectLike(parsed.input_i)) ||
-            !("input_tp" in parsed) ||
-            !(isString(parsed.input_tp) && !isObjectLike(parsed.input_tp))
+            !Values.record(parsed) ||
+            !isString(parsed.input_i) ||
+            !isString(parsed.input_tp)
         ) {
             throw new Error(`Invalid loudness measurement for ${file}`);
         }

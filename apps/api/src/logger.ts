@@ -1,7 +1,7 @@
 import type { Request, RequestHandler, Response } from "express";
 import type { ServerResponse } from "node:http";
 import type { DestinationStream, Logger } from "pino";
-import { isEmpty, isObjectLike, isString } from "lodash-es";
+import { isEmpty, isString } from "lodash-es";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import pino from "pino";
@@ -174,7 +174,7 @@ const method = (request: Request) =>
 const routeTemplate = (request?: Request): string => {
     const path = (request?.route as { path?: unknown } | undefined)?.path;
 
-    return isString(path) && !isObjectLike(path) ? path : "__unmatched__";
+    return isString(path) ? path : "__unmatched__";
 };
 
 const requestContextFields = (instance: Logger) => {

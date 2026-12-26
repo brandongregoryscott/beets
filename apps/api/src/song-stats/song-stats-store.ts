@@ -1,6 +1,6 @@
 import type { FeedbackAction, SongStats } from "@beets/common";
 import type PocketBase from "pocketbase";
-import { isNumber } from "lodash-es";
+import { Values } from "@beets/common";
 import { ClientResponseError } from "pocketbase";
 import { err, ok } from "true-myth/result";
 import Task, { fromResult, tryOrElse } from "true-myth/task";
@@ -129,26 +129,21 @@ class SongStatsStore implements ISongStatsStore {
     }
 
     #decode(value: unknown, expectedId: string, write = false) {
-        if (value !== null && typeof value === "object") {
-            const record = value as Record<string, unknown>;
-            const { dislikes, likes, listens, songId } = record;
+        if (
+            Values.record(value) &&
+            value.songId === expectedId &&
+            Values.count(value.likes) &&
+            Values.count(value.dislikes) &&
+            Values.count(value.listens)
+        ) {
+            const { dislikes, likes, listens } = value;
 
-            if (
-                songId === expectedId &&
-                [likes, dislikes, listens].every(
-                    (counter) =>
-                        isNumber(counter) &&
-                        Number.isSafeInteger(counter) &&
-                        counter >= 0
-                )
-            ) {
-                return ok<SongStats, SongStatsStorageError>({
-                    dislikes: dislikes as number,
-                    likes: likes as number,
-                    listens: listens as number,
-                    songId: expectedId,
-                });
-            }
+            return ok<SongStats, SongStatsStorageError>({
+                dislikes,
+                likes,
+                listens,
+                songId: expectedId,
+            });
         }
 
         return err<SongStats, SongStatsStorageError>({

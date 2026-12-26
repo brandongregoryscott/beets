@@ -1,19 +1,14 @@
-import { isEmpty, isString } from "lodash-es";
 import type { Playlist } from "./types/playlist.js";
 import { SongDocument } from "./song-document.js";
+import { Values } from "./values.js";
 
 class PlaylistDocument {
     static parse(input: unknown): Playlist {
         if (
-            input == null ||
-            typeof input !== "object" ||
-            !("id" in input) ||
+            !Values.record(input) ||
             !SongDocument.validId(input.id) ||
-            !("name" in input) ||
-            !isString(input.name) ||
-            isEmpty(input.name.trim()) ||
+            !Values.text(input.name) ||
             input.name.length > 200 ||
-            !("songIds" in input) ||
             !Array.isArray(input.songIds) ||
             input.songIds.length > 10000 ||
             !input.songIds.every((id) => SongDocument.validId(id))

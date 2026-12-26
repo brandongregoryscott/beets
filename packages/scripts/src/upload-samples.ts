@@ -1,8 +1,8 @@
 import type { Song } from "@beets/common";
 import type PocketBase from "pocketbase";
-import { SampleDocument, SongDocument } from "@beets/common";
+import { SampleDocument, SongDocument, Values } from "@beets/common";
 import { Command, Flags } from "@oclif/core";
-import { isEmpty, isObjectLike, isString } from "lodash-es";
+import { isEmpty, isString } from "lodash-es";
 import { readFile } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { Pocketbase } from "./content/pocketbase.ts";
@@ -36,11 +36,7 @@ class UploadSamples extends Command {
             await readFile(resolve(flags.library), "utf8")
         );
 
-        if (
-            library == null ||
-            typeof library !== "object" ||
-            Array.isArray(library)
-        ) {
+        if (!Values.record(library)) {
             throw new Error("Invalid prepared sample library");
         }
 
@@ -66,12 +62,7 @@ class UploadSamples extends Command {
                 continue;
             }
 
-            if (
-                input == null ||
-                typeof input !== "object" ||
-                !("file" in input) ||
-                !(isString(input.file) && !isObjectLike(input.file))
-            ) {
+            if (!Values.record(input) || !isString(input.file)) {
                 throw new Error(`Missing audio path for ${name}`);
             }
 

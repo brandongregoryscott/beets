@@ -95,12 +95,10 @@ class SongService implements ISongService {
         for (const layer of song.definition.layers) {
             for (const event of layer.events) {
                 const duration = durations.get(event.sampleId);
-                const end = event.offsetSeconds + (event.durationSeconds ?? 0);
 
                 if (
                     duration == null ||
-                    event.offsetSeconds >= duration ||
-                    end > duration + 0.001
+                    !SongDocument.eventFitsSample(event, duration)
                 ) {
                     return err({
                         kind: "invalid-song",

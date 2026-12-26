@@ -4,8 +4,7 @@ import { join } from "node:path";
 import { describe, afterEach, expect, it } from "vitest";
 import { recipeFixture } from "../test/recipe-fixture.ts";
 import { readJsonFile } from "./read-json-file.ts";
-import { validSampleLibrary } from "./validation/sample.ts";
-import { validStation } from "./validation/station.ts";
+import { validStation } from "./valid-station.ts";
 
 const directories: string[] = [];
 
@@ -55,12 +54,6 @@ describe("readJsonFile", () => {
             );
         }
     );
-
-    it("rejects invalid sample library entries", async () => {
-        await expect(
-            readJsonFile(await document('{"kick":{}}'), validSampleLibrary)
-        ).rejects.toThrow("Invalid document shape");
-    });
 
     it("preserves filesystem errors and their path", async () => {
         const path = `${await document("{}")}missing`;

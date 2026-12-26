@@ -1,10 +1,9 @@
 import type { PreparedSample, Track } from "@beets/common";
-import { DrumRoles } from "@beets/common";
+import { DrumRoles, SampleDocument } from "@beets/common";
 import { PreparedSampleFactory } from "@beets/common/testing";
 import { isEmpty } from "lodash-es";
 import { describe, expect, it } from "vitest";
 import type { StationConfig, TrackSeed } from "../types/index.ts";
-import { validSampleLibrary } from "../utilities/validation/sample.ts";
 import { Producer } from "./producer.ts";
 import { SamplePools } from "./sample-pools.ts";
 import { SeedGenerator } from "./seed-generator.ts";
@@ -131,9 +130,9 @@ describe("station recipes", () => {
             })
         );
 
-        if (!validSampleLibrary(library)) {
-            throw new Error("Invalid sample library");
-        }
+        Object.values(library).forEach((sample) =>
+            SampleDocument.parseMetadata(sample)
+        );
 
         return {
             library,

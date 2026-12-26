@@ -1,6 +1,5 @@
 import type { PreparedSample } from "@beets/common";
-import { DrumRoles } from "@beets/common";
-import { isEmpty, isNumber, isObjectLike, isString } from "lodash-es";
+import { DrumRoles, FitStrategies, SampleTypes, Values } from "@beets/common";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { format, resolveConfig } from "prettier";
@@ -65,7 +64,7 @@ class Library {
             throw error;
         }
 
-        if (!object(parsed)) {
+        if (!Values.record(parsed)) {
             throw new Error("Sample overrides must be an object");
         }
 
@@ -119,15 +118,11 @@ class Library {
     }
 }
 
-function object(value: unknown): value is Record<string, unknown> {
-    return value != null && typeof value === "object" && !Array.isArray(value);
-}
-
 function validateOverride(
     id: string,
     input: unknown
 ): asserts input is SampleOverride {
-    if (!object(input)) {
+    if (!Values.record(input)) {
         throw new Error(`${id}: override must be an object`);
     }
 
@@ -137,67 +132,39 @@ function validateOverride(
         switch (field) {
             case "bank":
             case "group":
-                valid =
-                    isString(value) &&
-                    !isObjectLike(value) &&
-                    !isEmpty(value.trim());
+                valid = Values.text(value);
                 break;
             case "bars":
-                valid =
-                    value === null ||
-                    (isNumber(value) && Number.isInteger(value) && value > 0);
+                valid = value === null || Values.positiveInteger(value);
                 break;
             case "fitStrategy":
-                valid = [
-                    "loop",
-                    "stretch",
-                    "trim-crossfade",
-                    "trim-fade",
-                ].includes(String(value));
+                valid = Values.oneOf(FitStrategies, value);
                 break;
             case "gain":
-                valid = isNumber(value) && Number.isFinite(value);
+                valid = Values.finite(value);
                 break;
             case "key":
             case "mode":
             case "pitch":
-                valid =
-                    value === null ||
-                    (isString(value) &&
-                        !isObjectLike(value) &&
-                        !isEmpty(value.trim()));
+                valid = value === null || Values.text(value);
                 break;
             case "role":
-                valid = Object.values(DrumRoles).some((role) => role === value);
+                valid = Values.oneOf(DrumRoles, value);
                 break;
             case "slices":
                 valid =
                     Array.isArray(value) &&
                     value.every(
                         (offset, index) =>
-                            isNumber(offset) &&
-                            Number.isFinite(offset) &&
-                            offset >= 0 &&
+                            Values.nonnegative(offset) &&
                             (index === 0 || offset > value[index - 1])
                     );
                 break;
             case "tags":
-                valid =
-                    Array.isArray(value) &&
-                    value.every(
-                        (tag) =>
-                            isString(tag) &&
-                            !isObjectLike(tag) &&
-                            !isEmpty(tag.trim())
-                    );
+                valid = Values.list(value, Values.text);
                 break;
             case "type":
-                valid = [
-                    "ambience",
-                    "chop-source",
-                    "loop",
-                    "one-shot",
-                ].includes(String(value));
+                valid = Values.oneOf(SampleTypes, value);
                 break;
             default:
                 throw new Error(`${id}: unsupported override field ${field}`);
