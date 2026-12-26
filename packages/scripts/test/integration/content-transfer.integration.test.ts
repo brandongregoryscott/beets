@@ -39,7 +39,7 @@ function cli(database: typeof source, ...args: string[]) {
     );
 }
 
-describe("beets export-content and import-content", () => {
+describe("content transfer", () => {
     beforeAll(async () => {
         source = await startPocketBase();
         target = await startPocketBase();

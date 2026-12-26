@@ -16,7 +16,7 @@ import { Producer } from "./producer.ts";
 import { SeedGenerator } from "./seed-generator.ts";
 import { StationRecipe } from "./station-recipe.ts";
 
-describe("generateSong and generationLibrary", () => {
+describe("generateSong", () => {
     it("generates editable DB sample references with the same timing, slices and rates as the producer", () => {
         const options = ProductionFixture.build();
         const samples = uploadedSamples(Object.values(options.library));

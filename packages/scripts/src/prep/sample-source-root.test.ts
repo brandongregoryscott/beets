@@ -9,16 +9,7 @@ import {
 
 let temporary: string | undefined;
 
-describe("sampleSourceRoot and requireSampleSourceRoot", () => {
-    afterEach(async () => {
-        if (temporary == null) {
-            return;
-        }
-
-        await rm(temporary, { force: true, recursive: true });
-        temporary = undefined;
-    });
-
+describe("sample-source-root", () => {
     describe("sampleSourceRoot", () => {
         it.each(["", "   "])(
             "preserves the local default for %s",
@@ -52,6 +43,15 @@ describe("sampleSourceRoot and requireSampleSourceRoot", () => {
     });
 
     describe("requireSampleSourceRoot", () => {
+        afterEach(async () => {
+            if (temporary == null) {
+                return;
+            }
+
+            await rm(temporary, { force: true, recursive: true });
+            temporary = undefined;
+        });
+
         it("accepts a source directory", async () => {
             temporary = await mkdtemp(join(tmpdir(), "sample-root-"));
             await expect(

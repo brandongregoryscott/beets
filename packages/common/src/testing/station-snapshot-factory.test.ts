@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { StationDocument } from "../src/station-document.js";
+import { StationDocument } from "../station-document.js";
 import {
     PlaylistFactory,
     SongFactory,
     StationSnapshotFactory,
-} from "../src/testing/index.js";
+} from "./index.js";
 
 describe("StationSnapshotFactory", () => {
     it("builds a valid station snapshot by default", () => {

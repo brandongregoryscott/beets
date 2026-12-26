@@ -53,4 +53,5 @@ In [the song editor](http://localhost:5656/admin/songs/new), use **Import JSON**
 
 - Put a test beside the module it covers: `foo.test.ts`, or `foo.integration.test.ts` if it needs PocketBase or another external tool.
 - Only import other modules to set up data. If the assertion is about another module, move the test to that module's suite.
+- Each `describe` covers one thing: a class, a function or method, or a scenario. If a module exports several functions, name the top-level `describe` after the file and nest one `describe` per function.
 - Put tests with no single module, such as CLI commands, the built server, migrations and shipped config, in the workspace's `test/integration/` directory, named after what they cover.
