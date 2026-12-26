@@ -152,5 +152,23 @@ describe("SourceTree", () => {
 
             expect(result).toBeNull();
         });
+
+        it("preserves sample names after relocating source audio", () => {
+            const relative = "boombap/drums/kit/kicks/kick.wav";
+            const original = SourceTree.parsePath(
+                "/repo/packages/scripts/samples-src",
+                join("/repo/packages/scripts/samples-src", relative)
+            );
+            const moved = SourceTree.parsePath(
+                "/audio",
+                join("/audio", relative)
+            );
+
+            if (original == null || moved == null) {
+                throw new Error("Expected a recognised source path");
+            }
+
+            expect(moved.id).toBe(original.id);
+        });
     });
 });

@@ -3,11 +3,11 @@ import { DrumRoles, SampleDocument } from "@beets/common";
 import { PreparedSampleFactory } from "@beets/common/testing";
 import { isEmpty } from "lodash-es";
 import { describe, expect, it } from "vitest";
-import type { StationConfig, TrackSeed } from "../types/index.ts";
-import { Producer } from "./producer.ts";
-import { SamplePools } from "./sample-pools.ts";
-import { SeedGenerator } from "./seed-generator.ts";
-import { StationRecipe } from "./station-recipe.ts";
+import type { StationConfig, TrackSeed } from "../../src/types/index.ts";
+import { Producer } from "../../src/composition/producer.ts";
+import { SamplePools } from "../../src/composition/sample-pools.ts";
+import { SeedGenerator } from "../../src/composition/seed-generator.ts";
+import { StationRecipe } from "../../src/composition/station-recipe.ts";
 
 type StationRecipeModule = { default: unknown };
 

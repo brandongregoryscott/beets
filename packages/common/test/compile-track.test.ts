@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Track } from "../src/index.js";
-import { compileTrack } from "../src/index.js";
+import { SongPlayback, compileTrack } from "../src/index.js";
+import { SongFactory } from "../src/testing/index.js";
 
 const trackFactory = {
     build(overrides: Partial<Track> = {}): Track {
@@ -79,5 +80,20 @@ describe("compileTrack", () => {
         expect(compiled.triggers[1].rate).toBeCloseTo(2);
         expect(compiled.ambience[0].fadeSeconds).toBe(0.5);
         expect(compiled.swing).toBe(0);
+    });
+
+    it("preserves explicit playback values and can compile an already compiled track", () => {
+        const track = {
+            ...SongPlayback.compile(SongFactory.build(), { liveMix: true }),
+            assets: {},
+        };
+        const original = structuredClone(track);
+        const compiled = compileTrack(track);
+
+        expect(compiled).toEqual(original);
+        expect(compileTrack(compiled)).toEqual(compiled);
+        expect(compiled.assets).toBe(track.assets);
+        expect(compiled.layerMix).toBe(track.layerMix);
+        expect(track).toEqual(original);
     });
 });

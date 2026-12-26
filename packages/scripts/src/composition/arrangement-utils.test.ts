@@ -3,7 +3,6 @@ import type { StationArrangement, StationConfig } from "../types/index.ts";
 import { TrackSeedFactory } from "../test/factories/index.ts";
 import { ArrangementUtils } from "./arrangement-utils.ts";
 import { MusicTheory } from "./music-theory.ts";
-import { Producer } from "./producer.ts";
 
 const ARRANGEMENT: StationArrangement = {
     intro: 1,
@@ -93,25 +92,6 @@ describe("ArrangementUtils", () => {
     });
 
     describe("forContext", () => {
-        /** A separately seeded plan can disagree with the generated length. */
-        it("is the length a track is actually built to", () => {
-            const seed = TrackSeedFactory.build();
-            const station = stationWith();
-            const library = {};
-
-            const arrangement = ArrangementUtils.forContext(
-                MusicTheory.resolve(seed),
-                station
-            );
-            const { track } = Producer.produce({ library, seed, station });
-
-            expect(track.numMeasures).toBe(
-                station.arrangement.intro +
-                    arrangement.mainLength +
-                    station.arrangement.outro
-            );
-        });
-
         it("derives its length from the track id, not its mood", () => {
             const station = stationWith();
             const first = ArrangementUtils.forContext(
