@@ -80,7 +80,7 @@ const format = job("format", {
     ],
 });
 
-const qualityInstall = step.dependsOn(setupNode(checkoutHistory))({
+const installWithHistory = step.dependsOn(setupNode(checkoutHistory))({
     name: "Install dependencies",
     run: "npm ci --prefer-offline",
 });
@@ -90,12 +90,12 @@ const quality = job("quality", {
     runsOn: "ubuntu-latest",
     timeoutMinutes: 15,
     steps: [
-        qualityInstall,
-        step.dependsOn(qualityInstall)({
+        installWithHistory,
+        step.dependsOn(installWithHistory)({
             name: "Check for unused code",
             run: "npm run unused",
         }),
-        step.dependsOn(qualityInstall)({
+        step.dependsOn(installWithHistory)({
             name: "Check for new duplicate code",
             run: "npm run duplicates",
         }),
@@ -229,6 +229,27 @@ require_result containers "$CONTAINERS" "$EXPECT_CONTAINERS"`,
     ],
 });
 
+const release = job("release", {
+    name: "release",
+    runsOn: "ubuntu-latest",
+    timeoutMinutes: 15,
+    needs: [ci],
+    // Unaffected jobs are skipped, which would also skip this job without a status function.
+    if: "!cancelled() && needs.ci.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main'",
+    permissions: {
+        contents: "write",
+        issues: "write",
+        "pull-requests": "write",
+    },
+    steps: [
+        step.dependsOn(installWithHistory)({
+            name: "Tag and publish GitHub release",
+            env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" },
+            run: "npm exec semantic-release",
+        }),
+    ],
+});
+
 workflow({
     name: "CI",
     on: {
@@ -251,6 +272,7 @@ workflow({
         integration,
         containers,
         ci,
+        release,
     ],
 }).writeOrLint({
     filePath: new URL("./ci.generated.yml", import.meta.url),
