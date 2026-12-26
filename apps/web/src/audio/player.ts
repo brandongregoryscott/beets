@@ -204,12 +204,16 @@ class Player {
         try {
             await this.unlockAudio();
 
-            if (
-                this.#stationPlayback &&
-                !this.#disposed &&
-                version === this.#toggleVersion
-            ) {
-                await this.#playLive();
+            if (!this.#disposed && version === this.#toggleVersion) {
+                if (this.#stationPlayback) {
+                    await this.#playLive();
+                } else if (this.#state.error != null) {
+                    // Unmuting alone would present a failed load as playing.
+                    await this.#playTrack(
+                        this.#playlist.getCurrentIndex(),
+                        this.#state.positionSeconds
+                    );
+                }
             }
 
             if (!this.#disposed && version === this.#toggleVersion) {

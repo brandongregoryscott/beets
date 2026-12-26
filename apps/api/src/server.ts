@@ -2,6 +2,9 @@ import { ApiConfig } from "./config/api-config.js";
 import { logger } from "./logger.js";
 import { ApiServer } from "./runtime/api-server.js";
 
+/** Lets the graceful shutdown deadline close connections before a forced exit. */
+const FORCED_EXIT_GRACE_MS = 2000;
+
 const config = ApiConfig.parse(process.env);
 
 if (config.isErr) {
@@ -24,7 +27,7 @@ if (config.isErr) {
         const deadline = setTimeout(() => {
             logger.error({ event: "forced-exit" }, "forced-exit");
             process.exit(1);
-        }, config.value.shutdownTimeoutMs);
+        }, config.value.shutdownTimeoutMs + FORCED_EXIT_GRACE_MS);
 
         void server
             .stop()

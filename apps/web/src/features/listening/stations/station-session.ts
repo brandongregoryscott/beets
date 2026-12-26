@@ -29,8 +29,6 @@ class StationSession {
 
     #player: Player | undefined;
 
-    #unsubscribe: (() => void) | undefined;
-
     async start(
         stationId: string,
         publish: (state: SessionState) => void,
@@ -68,29 +66,14 @@ class StationSession {
 
             tracks.forEach((track) => player.addToPlaylist(track));
 
-            const state: SessionState = {
+            // Playback errors stay in the player's snapshot, so the player UI
+            // remains mounted and can offer a retry.
+            publish({
                 isMissing: false,
                 player,
                 stationId: source?.snapshot.station.id,
                 tracks,
-            };
-
-            let reported: Error | undefined;
-
-            this.#unsubscribe = player.subscribe(() => {
-                const { error } = player.getSnapshot();
-
-                if (signal.aborted || error == null || error === reported) {
-                    return;
-                }
-
-                reported = error;
-                publish({ ...state, error: error.message });
             });
-
-            if (!signal.aborted) {
-                publish(state);
-            }
         } catch (error) {
             if (!signal.aborted) {
                 this.#player?.stop();
@@ -107,8 +90,6 @@ class StationSession {
 
     stop(): void {
         this.#controller.abort();
-        this.#unsubscribe?.();
-        this.#unsubscribe = undefined;
         this.#player?.stop();
         this.#player = undefined;
     }

@@ -59,9 +59,9 @@ function SampleOverrideCopy(props: SampleOverrideCopyProps) {
             {error != null && <Box role="alert">{error}</Box>}
             <Flex alignItems="center" flexWrap="wrap" gap={2}>
                 <Box color="#808080" fontSize="11px">
-                    Paste into apps/web/src/samples/overrides.json, then re-run
-                    prep. Use a new sample name when uploading replacement
-                    audio.
+                    Paste into packages/scripts/config/overrides.json, then
+                    re-run prep. Use a new sample name when uploading
+                    replacement audio.
                 </Box>
                 <Button
                     fontSize="11px"

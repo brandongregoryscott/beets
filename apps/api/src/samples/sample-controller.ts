@@ -12,6 +12,7 @@ import type {
     ListSamplesError,
 } from "./sample-service.js";
 import { ControllerResult } from "../controllers/controller-result.js";
+import { logRequestError } from "../logger.js";
 import { SampleService } from "./sample-service.js";
 
 const LIST_SAMPLES_ERRORS = {
@@ -27,6 +28,8 @@ const SAMPLE_AUDIO_ERRORS = {
     "storage-unavailable": { message: "Sample audio unavailable", status: 503 },
 } satisfies ErrorResponses<GetSampleAudioError>;
 
+const UPSTREAM_RESPONSE_TIMEOUT_MS = 60_000;
+
 @Controller()
 class SampleController {
     constructor(@Inject(SampleService) readonly service: ISampleService) {}
@@ -38,6 +41,8 @@ class SampleController {
     ): Promise<void> {
         const id = request.params.sampleId;
         const controller = new AbortController();
+        const timeout = new AbortController();
+        let deadline: ReturnType<typeof setTimeout> | undefined;
 
         const cancel = () => controller.abort();
 
@@ -71,14 +76,25 @@ class SampleController {
                 }
             }
 
+            // Limits the wait for headers only; slow downloads may take longer.
+            deadline = setTimeout(
+                () =>
+                    timeout.abort(
+                        new DOMException(
+                            "Sample audio timed out",
+                            "TimeoutError"
+                        )
+                    ),
+                UPSTREAM_RESPONSE_TIMEOUT_MS
+            );
+
             const upstream = await fetch(url, {
                 headers,
                 method: request.method === "HEAD" ? "HEAD" : "GET",
-                signal: AbortSignal.any([
-                    controller.signal,
-                    AbortSignal.timeout(60_000),
-                ]),
+                signal: AbortSignal.any([controller.signal, timeout.signal]),
             });
+
+            clearTimeout(deadline);
 
             if (![200, 206, 304, 416].includes(upstream.status)) {
                 await upstream.body?.cancel();
@@ -134,6 +150,7 @@ class SampleController {
                 (error instanceof Error &&
                     ["TimeoutError", "AbortError"].includes(error.name))
             ) {
+                logRequestError(response, error);
                 response
                     .status(503)
                     .json({ error: "Sample audio unavailable" });
@@ -143,6 +160,7 @@ class SampleController {
 
             throw error;
         } finally {
+            clearTimeout(deadline);
             response.off("close", cancel);
         }
     }

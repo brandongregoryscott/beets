@@ -1,3 +1,4 @@
+import type { Server } from "node:http";
 import { ApiRoutes } from "@beets/common";
 import { isString } from "lodash-es";
 import { once } from "node:events";
@@ -10,94 +11,101 @@ import { SampleController } from "./sample-controller.js";
 import { SampleService } from "./sample-service.js";
 
 describe("SampleController", () => {
-    afterEach(() => vi.restoreAllMocks());
+    const cleanups: (() => Promise<void> | void)[] = [];
 
-    it("streams the first chunk before the file completes and cancels upstream on browser disconnect", async () => {
+    afterEach(async () => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+
+        for (const cleanup of cleanups.splice(0).reverse()) {
+            await cleanup();
+        }
+    });
+
+    async function listen(server: Server) {
+        await once(server, "listening");
+
+        cleanups.push(async () => {
+            const closed = once(server, "close");
+
+            server.close();
+            server.closeAllConnections();
+            await closed;
+        });
+
+        const address = server.address();
+
+        if (address == null || isString(address)) {
+            throw new Error("No server port");
+        }
+
+        return `http://127.0.0.1:${address.port}`;
+    }
+
+    /** Proxies a file whose last chunk waits for release. */
+    async function startSlowDownload() {
         let release = () => {};
 
         const released = new Promise<void>((resolve) => {
             release = resolve;
         });
-        let upstreamClosed = false;
-        const upstream = createServer(async (_request, response) => {
-            response.once("close", () => {
-                upstreamClosed = true;
-            });
-
-            response.writeHead(200, { "Content-Type": "audio/mpeg" });
-            response.write("first chunk");
-            await released;
-            response.end("last chunk");
-        });
-
-        upstream.listen(0, "127.0.0.1");
-        await once(upstream, "listening");
-
-        const address = upstream.address();
-
-        if (address == null || isString(address)) {
-            throw new Error("No upstream port");
-        }
-
+        const onUpstreamClose = vi.fn();
+        const upstreamUrl = await listen(
+            createServer(async (_request, response) => {
+                response.once("close", onUpstreamClose);
+                response.writeHead(200, { "Content-Type": "audio/mpeg" });
+                response.write("first chunk");
+                await released;
+                response.end("last chunk");
+            }).listen(0, "127.0.0.1")
+        );
         const service = new MockSampleService();
 
         service.getAudioUrl.mockReturnValue(
-            Task.resolve(`http://127.0.0.1:${address.port}/audio`)
+            Task.resolve(`${upstreamUrl}/audio`)
         );
 
         const runtime = await createControllerTestApp(SampleController, [
             { provide: SampleService, useValue: service },
         ]);
-        const proxy = runtime.app.listen(0, "127.0.0.1");
 
-        await once(proxy, "listening");
+        cleanups.push(() => runtime.stop());
 
-        const proxyAddress = proxy.address();
+        const proxyUrl = await listen(runtime.app.listen(0, "127.0.0.1"));
 
-        if (proxyAddress == null || isString(proxyAddress)) {
-            throw new Error("No proxy port");
-        }
+        return {
+            onUpstreamClose,
+            release,
+            url: proxyUrl + ApiRoutes.sampleAudio("sample000000001"),
+        };
+    }
 
+    it("streams the first chunk before the file completes and cancels upstream on browser disconnect", async () => {
+        const { onUpstreamClose, url } = await startSlowDownload();
         const browser = new AbortController();
+        const response = await fetch(url, { signal: browser.signal });
+        const reader = response.body?.getReader();
+        const first = await reader?.read();
 
-        try {
-            const response = await fetch(
-                `http://127.0.0.1:${proxyAddress.port}${ApiRoutes.sampleAudio("sample000000001")}`,
-                {
-                    signal: AbortSignal.any([
-                        browser.signal,
-                        AbortSignal.timeout(2000),
-                    ]),
-                }
-            );
-            const reader = response.body?.getReader();
+        expect(new TextDecoder().decode(first?.value)).toBe("first chunk");
+        browser.abort();
 
-            expect(reader).toBeDefined();
+        await reader?.cancel().catch(() => {});
 
-            const first = await reader?.read();
+        await vi.waitFor(() => expect(onUpstreamClose).toHaveBeenCalled());
+    });
 
-            expect(new TextDecoder().decode(first?.value)).toBe("first chunk");
-            browser.abort();
+    it("lets a download outlast the upstream response timeout", async () => {
+        const { release, url } = await startSlowDownload();
 
-            await reader?.cancel().catch(() => {});
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
-            await vi.waitFor(() => expect(upstreamClosed).toBe(true));
-        } finally {
-            browser.abort();
-            release();
-            await runtime.stop();
-            proxy.closeAllConnections();
-            upstream.closeAllConnections();
-            await Promise.all(
-                [proxy, upstream].map(
-                    (server) =>
-                        new Promise<void>((resolve, reject) =>
-                            server.close((error) =>
-                                error != null ? reject(error) : resolve()
-                            )
-                        )
-                )
-            );
-        }
+        const response = await fetch(url);
+        const body = response.text();
+
+        vi.advanceTimersByTime(120_000);
+        release();
+
+        await expect(body).resolves.toBe("first chunklast chunk");
     });
 });
