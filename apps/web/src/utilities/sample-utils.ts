@@ -54,6 +54,11 @@ class SampleUtils {
                     (source.pitch ?? null) === (candidate.pitch ?? null)))
         );
     }
+
+    /** Low fit confidence needs listening, not automatic acceptance. */
+    static needsReview(this: void, sample: PreparedSample): boolean {
+        return sample.fitConfidence < 0.5;
+    }
 }
 
 export { SampleUtils };
