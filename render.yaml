@@ -8,7 +8,7 @@ services:
       runtime: static
       staticPublishPath: apps/web/dist
       domains:
-          - beets.brandonscott.me
+          - beets.studio
       envVars:
           - key: VITE_API_URL
             value: https://bscott-beets-api.tuns.sh

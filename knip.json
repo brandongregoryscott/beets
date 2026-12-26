@@ -5,7 +5,8 @@
             "entry": [
                 ".github/workflows/ci.mts!",
                 "pocketbase/migrations/*.js!"
-            ]
+            ],
+            "ignoreDependencies": ["conventional-changelog-conventionalcommits"]
         },
         "apps/web": {
             "ignore": ["src/generated/**"]

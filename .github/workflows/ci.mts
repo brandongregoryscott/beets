@@ -1,4 +1,7 @@
-import { fromJSON, job, step, workflow } from "gagen";
+import { concat, conditions, expr, fromJSON, job, step, workflow } from "gagen";
+
+const matrixImage = expr("matrix.image");
+const matrixScript = expr("matrix.script");
 
 const checkout = step({ uses: "actions/checkout@v7.0.1" });
 
@@ -25,8 +28,9 @@ const selectWork = step.dependsOn(setupNode(checkoutHistory))({
     id: "select",
     name: "Select affected validation",
     env: {
-        CI_BASE:
-            "${{ github.event.pull_request.base.sha || github.event.before }}",
+        CI_BASE: expr(
+            "github.event.pull_request.base.sha || github.event.before"
+        ),
     },
     run: "node .github/workflows/ci-plan.mts",
     outputs: ["checks", "integration", "images"],
@@ -80,7 +84,7 @@ const format = job("format", {
     ],
 });
 
-const qualityInstall = step.dependsOn(setupNode(checkoutHistory))({
+const installWithHistory = step.dependsOn(setupNode(checkoutHistory))({
     name: "Install dependencies",
     run: "npm ci --prefer-offline",
 });
@@ -90,12 +94,12 @@ const quality = job("quality", {
     runsOn: "ubuntu-latest",
     timeoutMinutes: 15,
     steps: [
-        qualityInstall,
-        step.dependsOn(qualityInstall)({
+        installWithHistory,
+        step.dependsOn(installWithHistory)({
             name: "Check for unused code",
             run: "npm run unused",
         }),
-        step.dependsOn(qualityInstall)({
+        step.dependsOn(installWithHistory)({
             name: "Check for new duplicate code",
             run: "npm run duplicates",
         }),
@@ -106,7 +110,7 @@ const runFilteredCheck = `read -r -a packages <<< "$PACKAGES"
 npm run "$SCRIPT" -- "\${packages[@]/#/--filter=}"`;
 
 const checks = job("checks", {
-    name: "${{ matrix.script }}",
+    name: matrixScript,
     runsOn: "ubuntu-latest",
     timeoutMinutes: 15,
     if: hasChecks,
@@ -118,8 +122,8 @@ const checks = job("checks", {
         step.dependsOn(install)({
             name: "Run check",
             env: {
-                SCRIPT: "${{ matrix.script }}",
-                PACKAGES: "${{ matrix.packages }}",
+                SCRIPT: matrixScript,
+                PACKAGES: expr("matrix.packages"),
             },
             run: runFilteredCheck,
         }),
@@ -127,7 +131,7 @@ const checks = job("checks", {
 });
 
 const containers = job("containers", {
-    name: "container (${{ matrix.image }})",
+    name: concat("container (", matrixImage, ")"),
     runsOn: "ubuntu-latest",
     timeoutMinutes: 30,
     if: hasContainers,
@@ -143,11 +147,11 @@ const containers = job("containers", {
             uses: "docker/build-push-action@v7.4.0",
             with: {
                 context: ".",
-                file: "Dockerfile.${{ matrix.image }}",
+                file: concat("Dockerfile.", matrixImage),
                 push: false,
-                "build-args": "SOURCE_VERSION=${{ github.sha }}",
-                "cache-from": "type=gha,scope=${{ matrix.image }}",
-                "cache-to": "type=gha,mode=max,scope=${{ matrix.image }}",
+                "build-args": concat("SOURCE_VERSION=", expr("github.sha")),
+                "cache-from": concat("type=gha,scope=", matrixImage),
+                "cache-to": concat("type=gha,mode=max,scope=", matrixImage),
             },
         }),
     ],
@@ -191,18 +195,18 @@ const ci = job("ci", {
         integration,
         containers,
     ],
-    if: "always()",
+    if: conditions.status.always(),
     steps: [
         step({
             name: "Require planned validation to succeed",
             env: {
-                PLAN: "${{ needs.plan.result }}",
-                WORKFLOW: "${{ needs.workflow.result }}",
-                FORMAT: "${{ needs.format.result }}",
-                QUALITY: "${{ needs.quality.result }}",
-                CHECKS: "${{ needs.checks.result }}",
-                INTEGRATION: "${{ needs.integration.result }}",
-                CONTAINERS: "${{ needs.containers.result }}",
+                PLAN: expr("needs.plan.result"),
+                WORKFLOW: expr("needs.workflow.result"),
+                FORMAT: expr("needs.format.result"),
+                QUALITY: expr("needs.quality.result"),
+                CHECKS: expr("needs.checks.result"),
+                INTEGRATION: expr("needs.integration.result"),
+                CONTAINERS: expr("needs.containers.result"),
                 EXPECT_CHECKS: hasChecks.toString(),
                 EXPECT_INTEGRATION: hasIntegration.toString(),
                 EXPECT_CONTAINERS: hasContainers.toString(),
@@ -229,6 +233,32 @@ require_result containers "$CONTAINERS" "$EXPECT_CONTAINERS"`,
     ],
 });
 
+const release = job("release", {
+    name: "release",
+    runsOn: "ubuntu-latest",
+    timeoutMinutes: 15,
+    needs: [ci],
+    // Unaffected jobs are skipped, which would also skip this job without a status function.
+    if: conditions.status
+        .cancelled()
+        .not()
+        .and(expr("needs.ci.result").equals("success"))
+        .and(conditions.isEvent("push"))
+        .and(conditions.isBranch("main")),
+    permissions: {
+        contents: "write",
+        issues: "write",
+        "pull-requests": "write",
+    },
+    steps: [
+        step.dependsOn(installWithHistory)({
+            name: "Tag and publish GitHub release",
+            env: { GITHUB_TOKEN: expr("secrets.GITHUB_TOKEN") },
+            run: "npm exec semantic-release",
+        }),
+    ],
+});
+
 workflow({
     name: "CI",
     on: {
@@ -238,8 +268,14 @@ workflow({
     },
     permissions: { contents: "read" },
     concurrency: {
-        group: "${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}",
-        cancelInProgress: "${{ github.event_name != 'push' }}",
+        group: concat(
+            expr("github.workflow"),
+            "-",
+            expr("github.event_name"),
+            "-",
+            expr("github.ref")
+        ).toString(),
+        cancelInProgress: conditions.isEvent("push").not().toString(),
     },
     defaults: { run: { shell: "bash" } },
     jobs: [
@@ -251,6 +287,7 @@ workflow({
         integration,
         containers,
         ci,
+        release,
     ],
 }).writeOrLint({
     filePath: new URL("./ci.generated.yml", import.meta.url),
