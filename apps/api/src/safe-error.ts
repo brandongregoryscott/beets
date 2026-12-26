@@ -38,7 +38,7 @@ function safeError(value: unknown, depth = 0): SafeError {
 
     if (
         "status" in value &&
-        Values.finite(value.status) &&
+        Values.isFinite(value.status) &&
         value.status >= 100 &&
         value.status <= 599
     ) {

@@ -23,10 +23,10 @@ class FeedbackPolicies {
         let policy: FeedbackPolicy = { maxRequests: 2, windowSeconds: 60 };
         const limits = settings.rateLimits;
 
-        if (Values.record(limits) && Array.isArray(limits.rules)) {
+        if (Values.isRecord(limits) && Array.isArray(limits.rules)) {
             // Prefer the current label. Older labels are adopted once on boot;
             // Node never mutates PocketBase settings or disables its own limit.
-            const rules = limits.rules.filter(Values.record);
+            const rules = limits.rules.filter(Values.isRecord);
             const rule = labels
                 .flatMap((label) =>
                     rules.filter(
@@ -41,8 +41,8 @@ class FeedbackPolicies {
                 const { duration, maxRequests } = rule;
 
                 if (
-                    !Values.positiveInteger(maxRequests) ||
-                    !Values.positiveInteger(duration) ||
+                    !Values.isPositiveInteger(maxRequests) ||
+                    !Values.isPositiveInteger(duration) ||
                     duration > Number.MAX_SAFE_INTEGER / 1000
                 ) {
                     return err({ kind: "invalid-feedback-policy" });

@@ -10,10 +10,10 @@ type SampleMetadata = {
     /** Exact rendered duration in seconds. */
     duration: number;
     /** How prep classified the audio. A declared sample type takes precedence. */
-    fit: ObjectValues<typeof FitLabels>;
+    fit: FitLabel;
     fitConfidence: number;
     /** Prep operation. Loop finds a loop point without a target duration. */
-    fitStrategy: ObjectValues<typeof FitStrategies>;
+    fitStrategy: FitStrategy;
     /** Attenuation in decibels applied to ambience during prep. */
     gain?: number;
     /** Source folder for a loop or chop. */
@@ -34,6 +34,10 @@ type SampleMetadata = {
     /** Source sample ID for a pitched variant. */
     variantOf?: string;
 };
+
+type FitLabel = ObjectValues<typeof FitLabels>;
+
+type FitStrategy = ObjectValues<typeof FitStrategies>;
 
 type SampleType = ObjectValues<typeof SampleTypes>;
 
@@ -59,5 +63,5 @@ const SampleTypes = {
     OneShot: "one-shot",
 } as const;
 
-export type { SampleMetadata, SampleType };
+export type { FitLabel, FitStrategy, SampleMetadata, SampleType };
 export { FitLabels, FitStrategies, SampleTypes };

@@ -13,9 +13,9 @@ class ListenerService {
             ApiEvents.Listeners,
             (data) => {
                 if (
-                    Values.record(data) &&
+                    Values.isRecord(data) &&
                     data.station === stationId &&
-                    Values.count(data.count)
+                    Values.isCount(data.count)
                 ) {
                     onCount(data.count);
                 }

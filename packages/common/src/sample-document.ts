@@ -12,10 +12,10 @@ import { Values } from "./values.js";
 class SampleDocument {
     static parse(input: unknown): Sample {
         if (
-            !Values.record(input) ||
+            !Values.isRecord(input) ||
             !SongDocument.validId(input.id) ||
-            !Values.text(input.name) ||
-            !Values.text(input.audioUrl)
+            !Values.isText(input.name) ||
+            !Values.isText(input.audioUrl)
         ) {
             throw new Error("Invalid sample record");
         }
@@ -27,32 +27,32 @@ class SampleDocument {
 
     static parseMetadata(input: unknown): SampleMetadata {
         if (
-            !Values.record(input) ||
-            !Values.positive(input.duration) ||
-            !(input.bars === null || Values.positive(input.bars)) ||
-            !(input.key === null || Values.text(input.key)) ||
-            !(input.mode === null || Values.text(input.mode)) ||
-            !Values.oneOf(FitLabels, input.fit) ||
-            !Values.oneOf(FitStrategies, input.fitStrategy) ||
-            !Values.oneOf(SampleTypes, input.type) ||
-            !Values.unit(input.fitConfidence) ||
-            !Values.unit(input.keyConfidence) ||
-            !Values.list(input.tags, Values.text) ||
+            !Values.isRecord(input) ||
+            !Values.isPositive(input.duration) ||
+            !(input.bars === null || Values.isPositive(input.bars)) ||
+            !(input.key === null || Values.isText(input.key)) ||
+            !(input.mode === null || Values.isText(input.mode)) ||
+            !Values.isOneOf(FitLabels, input.fit) ||
+            !Values.isOneOf(FitStrategies, input.fitStrategy) ||
+            !Values.isOneOf(SampleTypes, input.type) ||
+            !Values.isUnit(input.fitConfidence) ||
+            !Values.isUnit(input.keyConfidence) ||
+            !Values.isListOf(input.tags, Values.isText) ||
             ["bank", "group", "variantOf"].some(
-                (key) => !Values.optional(input[key], Values.text)
+                (key) => !Values.isOptional(input[key], Values.isText)
             ) ||
             ["gain", "semitones"].some(
-                (key) => !Values.optional(input[key], Values.finite)
+                (key) => !Values.isOptional(input[key], Values.isFinite)
             ) ||
-            !(input.pitch == null || Values.text(input.pitch)) ||
-            !Values.optional(input.role, (role) =>
-                Values.oneOf(DrumRoles, role)
+            !(input.pitch == null || Values.isText(input.pitch)) ||
+            !Values.isOptional(input.role, (role) =>
+                Values.isOneOf(DrumRoles, role)
             ) ||
-            !Values.optional(input.slices, (slices) =>
-                Values.list(
+            !Values.isOptional(input.slices, (slices) =>
+                Values.isListOf(
                     slices,
                     (slice) =>
-                        Values.nonnegative(slice) &&
+                        Values.isNonnegative(slice) &&
                         slice < (input.duration as number)
                 )
             )

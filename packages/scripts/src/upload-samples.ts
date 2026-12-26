@@ -36,7 +36,7 @@ class UploadSamples extends Command {
             await readFile(resolve(flags.library), "utf8")
         );
 
-        if (!Values.record(library)) {
+        if (!Values.isRecord(library)) {
             throw new Error("Invalid prepared sample library");
         }
 
@@ -62,7 +62,7 @@ class UploadSamples extends Command {
                 continue;
             }
 
-            if (!Values.record(input) || !isString(input.file)) {
+            if (!Values.isRecord(input) || !isString(input.file)) {
                 throw new Error(`Missing audio path for ${name}`);
             }
 

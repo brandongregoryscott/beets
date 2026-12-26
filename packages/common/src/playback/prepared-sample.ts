@@ -1,9 +1,5 @@
 import type { SampleMetadata } from "../types/sample-metadata.js";
 
-type FitLabel = SampleMetadata["fit"];
-
-type FitStrategy = SampleMetadata["fitStrategy"];
-
 /** A rendered sample used by preparation, generation, and browser playback. */
 type PreparedSample = {
     /** Relative staging path during prep; resolved audio URL for playback. */
@@ -14,5 +10,9 @@ type PreparedSample = {
     name?: string;
 } & SampleMetadata;
 
-export type { FitLabel, FitStrategy, PreparedSample };
-export type { SampleType } from "../types/sample-metadata.js";
+export type { PreparedSample };
+export type {
+    FitLabel,
+    FitStrategy,
+    SampleType,
+} from "../types/sample-metadata.js";
