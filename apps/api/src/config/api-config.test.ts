@@ -16,7 +16,7 @@ describe("ApiConfig", () => {
             localAuthoring: false,
             metricsHost: "127.0.0.1",
             metricsPort: 9464,
-            port: 3535,
+            port: 5657,
             requestTimeoutMs: 5000,
             trustProxy: false,
         });

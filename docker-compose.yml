@@ -13,7 +13,7 @@ services:
         expose:
             - "8090"
         ports:
-            - "127.0.0.1:${POCKETBASE_LOCAL_PORT:-8090}:8090"
+            - "127.0.0.1:${POCKETBASE_LOCAL_PORT:-5658}:8090"
         restart: unless-stopped
         stop_grace_period: 30s
 
@@ -23,7 +23,7 @@ services:
             dockerfile: Dockerfile.api
         environment:
             HOST: 0.0.0.0
-            PORT: "3535"
+            PORT: "5657"
             SOURCE_COMMIT: ${SOURCE_COMMIT:-}
             LOG_LEVEL: ${LOG_LEVEL:-info}
             METRICS_HOST: 0.0.0.0
@@ -40,7 +40,7 @@ services:
                 aliases:
                     - beets-api-metrics
         ports:
-            - "127.0.0.1:${API_LOCAL_PORT:-3535}:3535"
+            - "127.0.0.1:${API_LOCAL_PORT:-5657}:5657"
         depends_on:
             pocketbase:
                 condition: service_healthy
@@ -53,7 +53,7 @@ services:
         environment:
             TUNS_NAME: beets-api
             TARGET_HOST: api
-            TARGET_PORT: "3535"
+            TARGET_PORT: "5657"
         depends_on:
             api:
                 condition: service_healthy

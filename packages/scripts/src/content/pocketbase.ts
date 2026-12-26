@@ -3,7 +3,7 @@ import PocketBaseClient from "pocketbase";
 
 class Pocketbase {
     static async connect(
-        url = process.env.POCKETBASE_URL ?? "http://127.0.0.1:8090"
+        url = process.env.POCKETBASE_URL ?? "http://127.0.0.1:5658"
     ): Promise<PocketBaseClient> {
         const email = process.env.POCKETBASE_SUPERUSER_EMAIL;
         const password = process.env.POCKETBASE_SUPERUSER_PASSWORD;

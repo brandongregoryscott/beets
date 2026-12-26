@@ -68,7 +68,7 @@ class ApiConfig {
             fields.push("METRICS_HOST");
         }
 
-        const pocketbaseUrl = env.POCKETBASE_URL ?? "http://127.0.0.1:8090";
+        const pocketbaseUrl = env.POCKETBASE_URL ?? "http://127.0.0.1:5658";
 
         try {
             const url = new URL(pocketbaseUrl);
@@ -156,7 +156,7 @@ class ApiConfig {
             metricsHost,
             metricsPort: number("METRICS_PORT", 9464, 65535),
             pocketbaseUrl,
-            port: number("PORT", 3535, 65535),
+            port: number("PORT", 5657, 65535),
             refreshMarginSeconds: 300,
             requestTimeoutMs: 5000,
             shutdownTimeoutMs: 10000,

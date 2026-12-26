@@ -18,7 +18,7 @@ class GenerateSongs extends Command {
     static override flags = {
         api: Flags.string({
             default: () =>
-                Promise.resolve(process.env.API_URL ?? "http://127.0.0.1:3535"),
+                Promise.resolve(process.env.API_URL ?? "http://127.0.0.1:5657"),
             description: "API origin",
         }),
         count: Flags.integer({

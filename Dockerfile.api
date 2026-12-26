@@ -31,7 +31,7 @@ RUN npm ci --omit=dev --ignore-scripts && npm prune --omit=dev --ignore-scripts 
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 ARG SOURCE_VERSION=development
 LABEL org.opencontainers.image.revision=$SOURCE_VERSION
-ENV NODE_ENV=production APP_ENV=production APP_VERSION=$SOURCE_VERSION HOST=0.0.0.0 PORT=3535
+ENV NODE_ENV=production APP_ENV=production APP_VERSION=$SOURCE_VERSION HOST=0.0.0.0 PORT=5657
 WORKDIR /app
 COPY --from=production-dependencies /runtime/node_modules/ node_modules/
 COPY --from=production-dependencies /runtime/package.json /runtime/package-lock.json ./
@@ -40,7 +40,7 @@ COPY --from=build /app/apps/api/dist/ apps/api/dist/
 COPY --from=production-dependencies /runtime/packages/common/package.json packages/common/package.json
 COPY --from=build /app/packages/common/dist/ packages/common/dist/
 USER node
-EXPOSE 3535
+EXPOSE 5657
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD node -e "fetch('http://127.0.0.1:3535/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+    CMD node -e "fetch('http://127.0.0.1:5657/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "apps/api/dist/server.js"]
