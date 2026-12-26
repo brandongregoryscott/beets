@@ -36,12 +36,6 @@ describe("Request", () => {
     it.each([
         {
             body: { id: "one" },
-            method: "DELETE",
-            request: (body: unknown) =>
-                Request.delete({ body, path: "/resource" }),
-        },
-        {
-            body: { id: "one" },
             method: "POST",
             request: (body: unknown) =>
                 Request.post({ body, path: "/resource" }),

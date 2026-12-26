@@ -1,4 +1,3 @@
-import type { Song } from "@beets/common";
 import {
     Box,
     Button,
@@ -8,16 +7,16 @@ import {
     Input,
     Text,
 } from "@chakra-ui/react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { isEmpty } from "lodash-es";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AdminLayout, AdminTable, ErrorMessage } from "@/components";
-import { SongsService } from "@/services/songs-service";
+import { ApiQueries } from "@/services/api-queries";
 import { Sitemap } from "@/sitemap";
 
 function SongList() {
-    const [songs, setSongs] = useState<Song[]>();
-    const [error, setError] = useState("");
+    const { data: songs, error, isPending } = useQuery(ApiQueries.songs);
     const [search, setSearch] = useState("");
     const query = search.trim().toLowerCase();
     const results = songs?.filter((song) =>
@@ -27,24 +26,6 @@ function SongList() {
     function handleSearchChange(event: React.ChangeEvent<HTMLInputElement>) {
         setSearch(event.target.value);
     }
-
-    useEffect(() => {
-        const controller = new AbortController();
-
-        SongsService.list(controller.signal)
-            .then((loaded) => {
-                if (!controller.signal.aborted) {
-                    setSongs(loaded);
-                }
-            })
-            .catch((failure: unknown) => {
-                if (!controller.signal.aborted) {
-                    setError(String(failure));
-                }
-            });
-
-        return () => controller.abort();
-    }, []);
 
     return (
         <AdminLayout
@@ -65,10 +46,8 @@ function SongList() {
                     <Link to={Sitemap.NewSong}>New song</Link>
                 </Button>
             </Flex>
-            {!isEmpty(error) && <ErrorMessage message={error} />}
-            {isEmpty(error) && results == null && (
-                <Text role="status">Loading songs…</Text>
-            )}
+            {error != null && <ErrorMessage message={error.message} />}
+            {isPending && <Text role="status">Loading songs…</Text>}
             {results?.length === 0 && (
                 <Text role="status">
                     {songs?.length === 0

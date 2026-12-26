@@ -2,11 +2,8 @@ import type { CompiledTrack } from "@beets/common";
 import { isApiError } from "@beets/common";
 import type { Player } from "@/audio/player";
 import { SamplesService } from "@/services/samples-service";
-import { SongMissingError, SongsService } from "@/services/songs-service";
-import {
-    StationMissingError,
-    StationsService,
-} from "@/services/stations-service";
+import { SongsService } from "@/services/songs-service";
+import { StationsService } from "@/services/stations-service";
 import { songTrack } from "@/utilities/song-track";
 import { ApiStationSource } from "./station-source";
 
@@ -78,9 +75,7 @@ class StationSession {
             if (!signal.aborted) {
                 this.#player?.stop();
                 publish(
-                    error instanceof StationMissingError ||
-                        error instanceof SongMissingError ||
-                        (isApiError(error) && error.name === "ERROR_NOT_FOUND")
+                    isApiError(error) && error.name === "ERROR_NOT_FOUND"
                         ? { ...StationSession.empty, isMissing: true }
                         : { ...StationSession.empty, error: String(error) }
                 );

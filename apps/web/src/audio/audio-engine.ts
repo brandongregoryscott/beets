@@ -31,8 +31,6 @@ class AudioEngine {
 
     #callbacks: AudioEngineCallbacks | undefined;
 
-    #context: Tone.BaseContext | undefined;
-
     #events: number[] = [];
 
     #fade: Tone.Gain | undefined;
@@ -46,10 +44,6 @@ class AudioEngine {
     #loadVersion = 0;
 
     #sampleTrackGains = new Map<string, Map<string, Tone.Gain>>();
-
-    constructor(context?: Tone.BaseContext) {
-        this.#context = context;
-    }
 
     /**
      * Loads the track's samples before scheduling, so the first bar is not
@@ -68,19 +62,13 @@ class AudioEngine {
         }
 
         try {
-            if (!(this.#context?.isOffline ?? Tone.getContext().isOffline)) {
-                await Tone.start();
-            }
+            await Tone.start();
 
             if (version !== this.#loadVersion) {
                 return;
             }
 
-            if (track.assets != null) {
-                SampleBuffers.register(track.assets);
-            }
-
-            await SampleBuffers.loadIds(track.sampleIds);
+            await SampleBuffers.loadIds(track.sampleIds, track.assets);
 
             if (version !== this.#loadVersion) {
                 return;
@@ -95,25 +83,18 @@ class AudioEngine {
 
         this.#callbacks = callbacks;
 
-        const gain = new Tone.Gain(
-            this.#context == null ? {} : { context: this.#context }
-        );
-        const fade = new Tone.Gain(
-            this.#context == null ? {} : { context: this.#context }
-        );
+        const gain = new Tone.Gain();
+        const fade = new Tone.Gain();
 
         this.#gain = gain;
         this.#fade = fade;
         fade.connect(gain);
-        gain.connect(this.#context?.destination ?? Tone.Destination);
+        gain.connect(Tone.Destination);
 
-        const transport = this.#context?.transport ?? Tone.Transport;
-
-        transport.bpm.value = track.bpm;
-        transport.swing = track.swing;
+        Tone.Transport.bpm.value = track.bpm;
+        Tone.Transport.swing = track.swing;
         this.#events.push(
             ...TriggerEngine.schedule({
-                context: this.#context,
                 destination:
                     track.layerMix == null
                         ? fade
@@ -156,33 +137,27 @@ class AudioEngine {
 
         // Starting behind Tone's lookahead can skip the first repeat events,
         // leaving position updates permanently unscheduled.
-        (this.#context?.transport ?? Tone.Transport).start(
-            this.#context?.now() ?? Tone.now(),
-            startSeconds
-        );
+        Tone.Transport.start(Tone.now(), startSeconds);
     }
 
     stop(): void {
         this.#loadVersion++;
-
-        const transport = this.#context?.transport ?? Tone.Transport;
 
         const events = this.#events;
 
         this.#events = [];
 
         for (const id of events) {
-            transport.clear(id);
+            Tone.Transport.clear(id);
         }
 
         if (!isEmpty(events)) {
-            transport.stop(this.#context?.immediate() ?? Tone.immediate());
+            Tone.Transport.stop(Tone.immediate());
         }
 
-        this.#ambience.forEach((player) => {
-            player.stop();
-            player.dispose();
-        });
+        // Disposal also stops. An explicit stop can throw, because rounding
+        // may put the stopped transport slightly before zero.
+        this.#ambience.forEach((player) => player.dispose());
 
         this.#ambience = [];
 
@@ -219,7 +194,6 @@ class AudioEngine {
 
         if (node == null) {
             node = new Tone.Gain({
-                ...(this.#context == null ? {} : { context: this.#context }),
                 gain: this.#sampleTrackLevel(layer, sampleId),
             }).connect(destination);
             tracks.set(sampleId, node);
@@ -237,19 +211,13 @@ class AudioEngine {
     /** Position callback plus the end-of-track fade, on one repeating event. */
     #scheduleTransportEvents(track: CompiledTrack): void {
         const version = this.#loadVersion;
-        const transport = this.#context?.transport ?? Tone.Transport;
-        const offline = this.#context?.isOffline ?? Tone.getContext().isOffline;
         const length = track.durationSeconds;
         const fadeBegin = length - track.fadeOutDuration;
 
         this.#events.push(
-            transport.schedule((time) => {
+            Tone.Transport.schedule((time) => {
                 // Tone invokes scheduled callbacks ahead of audible time. Resolve
                 // the next Station position only when this Track actually ends.
-                if (offline) {
-                    return;
-                }
-
                 setTimeout(
                     () => {
                         if (version === this.#loadVersion) {
@@ -262,12 +230,12 @@ class AudioEngine {
         );
 
         this.#events.push(
-            transport.scheduleRepeat((time) => {
+            Tone.Transport.scheduleRepeat((time) => {
                 if (version !== this.#loadVersion) {
                     return;
                 }
 
-                const seconds = transport.getSecondsAtTime(time);
+                const seconds = Tone.Transport.getSecondsAtTime(time);
 
                 this.#callbacks?.onPositionUpdate(seconds);
 
@@ -295,7 +263,6 @@ class AudioEngine {
             }
 
             const player = new Tone.Player({
-                ...(this.#context == null ? {} : { context: this.#context }),
                 fadeIn: entry.fadeSeconds,
                 fadeOut: entry.fadeSeconds,
                 loop: true,

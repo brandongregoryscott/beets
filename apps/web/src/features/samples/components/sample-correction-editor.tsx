@@ -1,7 +1,7 @@
 import type { PreparedSample } from "@beets/common";
 import { Button, Card, Box, Flex, Stack } from "@chakra-ui/react";
 import { useState } from "react";
-import type { AuditionPlaybackOptions } from "@/audio/sample-audition";
+import type { AuditionOptions } from "@/audio/sample-audition";
 import { SampleAudition } from "@/audio/sample-audition";
 import { RichSelect } from "@/components/rich-select";
 import { MetadataDetail } from "./metadata-detail";
@@ -11,7 +11,7 @@ import { SampleSlices } from "./sample-slices";
 type SampleCorrectionEditorProps = {
     loadingId?: string;
     onDrone: (sample: PreparedSample, key: string, mode: string) => void;
-    onPlay: (sample: PreparedSample, options: AuditionPlaybackOptions) => void;
+    onPlay: (sample: PreparedSample, options: AuditionOptions) => void;
     onStop: () => void;
     onToggle: (sample: PreparedSample) => void;
     playingId?: string;

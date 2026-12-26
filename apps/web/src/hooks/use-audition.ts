@@ -1,65 +1,36 @@
 import type { PreparedSample } from "@beets/common";
-import { useCallback, useSyncExternalStore } from "react";
-import type {
-    AuditionPlaybackOptions,
-    AuditionSnapshot,
-} from "@/audio/sample-audition";
+import { useSyncExternalStore } from "react";
+import type { AuditionOptions } from "@/audio/sample-audition";
 import { SampleAudition } from "@/audio/sample-audition";
 
-type AuditionState = {
-    /** Starts a sample, replacing whatever was playing */
-    play: (sample: PreparedSample, options?: AuditionPlaybackOptions) => void;
-
+/** Stable callbacks, defined once because SampleAudition is a singleton. */
+const controls = {
+    play: (sample: PreparedSample, options?: AuditionOptions) => {
+        void SampleAudition.play(sample, options);
+    },
     playAgainstDrone: (
         sample: PreparedSample,
         key: string,
         mode: null | string
-    ) => void;
-
-    stop: () => void;
-
-    /** Plays a sample, or stops it if it is the one already playing */
-    toggle: (sample: PreparedSample, options?: AuditionPlaybackOptions) => void;
-} & AuditionSnapshot;
+    ) => {
+        void SampleAudition.play(sample, { drone: { key, mode } });
+    },
+    stop: () => SampleAudition.stop(),
+    /** Plays a sample, or stops it if it is the one already playing. */
+    toggle: (sample: PreparedSample, options?: AuditionOptions) => {
+        void SampleAudition.toggle(sample, options);
+    },
+};
 
 /** Subscribes to the SampleAudition singleton. */
-function useAudition(): AuditionState {
+function useAudition() {
     const state = useSyncExternalStore(subscribe, getState, getState);
 
-    const play = useCallback(
-        (sample: PreparedSample, options?: AuditionPlaybackOptions) => {
-            void SampleAudition.play(sample, options);
-        },
-        []
-    );
-
-    const stop = useCallback(() => {
-        SampleAudition.stop();
-    }, []);
-
-    const toggle = useCallback(
-        (sample: PreparedSample, options?: AuditionPlaybackOptions) => {
-            void SampleAudition.toggle(sample, options);
-        },
-        []
-    );
-
-    const playAgainstDrone = useCallback(
-        (sample: PreparedSample, key: string, mode: null | string) => {
-            void SampleAudition.playAgainstDrone(sample, key, mode);
-        },
-        []
-    );
-
-    return { ...state, play, playAgainstDrone, stop, toggle };
+    return { ...state, ...controls };
 }
 
-function getState(): AuditionSnapshot {
-    return SampleAudition.state;
-}
+const getState = () => SampleAudition.state;
 
-function subscribe(listener: () => void): () => void {
-    return SampleAudition.subscribe(listener);
-}
+const subscribe = (listener: () => void) => SampleAudition.subscribe(listener);
 
 export { useAudition };

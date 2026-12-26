@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, createElement } from "react";
-import { describe, afterEach, beforeEach, expect, it, vi } from "vitest";
-import { renderHook } from "@/test/render-hook";
+import { act } from "react";
+import { describe, beforeEach, expect, it, vi } from "vitest";
+import { renderQueryHook, settle } from "@/test/render-query-hook";
 import { SongStatsService } from "../services/song-stats-service";
 import { useSongStats } from "./use-song-stats";
 
@@ -17,8 +16,6 @@ vi.mock("../services/song-stats-service", () => ({
         subscribe: vi.fn(),
     },
 }));
-
-const cleanups: (() => Promise<void>)[] = [];
 
 const changes = new Map<string, () => void>();
 
@@ -63,54 +60,23 @@ describe("useSongStats", () => {
         );
     });
 
-    afterEach(async () => {
-        for (const cleanup of cleanups.splice(0)) {
-            await cleanup();
-        }
-    });
-
-    async function mount(songId: string | undefined = "first") {
-        const client = new QueryClient({
-            defaultOptions: {
-                mutations: { retry: false },
-                queries: { gcTime: 0, retry: false },
-            },
-        });
-        const hook = await renderHook(useSongStats, songId, ({ children }) =>
-            createElement(QueryClientProvider, { client }, children)
-        );
-
-        cleanups.push(async () => {
-            await hook.unmount();
-            client.clear();
-        });
-
-        return hook;
-    }
-
-    async function settled(assert: () => void) {
-        await vi.waitFor(async () => {
-            await act(async () => {
-                await new Promise((resolve) => setTimeout(resolve, 0));
-            });
-            assert();
-        });
-    }
+    const mount = (songId: string | undefined = "first") =>
+        renderQueryHook(useSongStats, songId);
 
     it("listens once per selected track and cleans up subscriptions on switch and unmount", async () => {
         const hook = await mount();
 
-        await settled(() => expect(hook.current.stats.songId).toBe("first"));
+        await settle(() => expect(hook.current.stats.songId).toBe("first"));
         expect(SongStatsService.listen).toHaveBeenCalledExactlyOnceWith(
             "first"
         );
         await hook.rerender("first");
         expect(SongStatsService.listen).toHaveBeenCalledTimes(1);
         await hook.rerender("second");
-        await settled(() => expect(hook.current.stats.songId).toBe("second"));
+        await settle(() => expect(hook.current.stats.songId).toBe("second"));
         expect(unsubscribes[0]).toHaveBeenCalledOnce();
         expect(SongStatsService.listen).toHaveBeenLastCalledWith("second");
-        await cleanups.pop()?.();
+        await hook.unmount();
         expect(unsubscribes[1]).toHaveBeenCalledOnce();
         expect(changes.size).toBe(0);
     });
@@ -118,7 +84,7 @@ describe("useSongStats", () => {
     it("invalidates and refetches the current snapshot after an SSE change", async () => {
         const hook = await mount();
 
-        await settled(() => expect(hook.current.stats.likes).toBe(1));
+        await settle(() => expect(hook.current.stats.likes).toBe(1));
         vi.mocked(SongStatsService.getStats).mockResolvedValueOnce({
             dislikes: 0,
             likes: 8,
@@ -128,7 +94,7 @@ describe("useSongStats", () => {
         await act(async () => {
             changes.get("first")?.();
         });
-        await settled(() => expect(hook.current.stats.likes).toBe(8));
+        await settle(() => expect(hook.current.stats.likes).toBe(8));
     });
 
     it("uses persisted feedback and does not submit it twice", async () => {
@@ -169,12 +135,12 @@ describe("useSongStats", () => {
             await act(async () => {
                 pending.reject(new Error("feedback refused"));
             });
-            await settled(() => {
+            await settle(() => {
                 expect(selected()).toBe(false);
                 expect(hook.current.error).toBe("feedback refused");
             });
             await act(async () => submit());
-            await settled(() => {
+            await settle(() => {
                 expect(selected()).toBe(true);
                 expect(hook.current.error).toBeUndefined();
             });
@@ -205,7 +171,7 @@ describe("useSongStats", () => {
         await act(async () => {
             pending.reject(new Error("old track failed"));
         });
-        await settled(() => {
+        await settle(() => {
             expect(hook.current.stats.songId).toBe("second");
             expect(hook.current.error).toBeUndefined();
         });

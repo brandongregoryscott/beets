@@ -31,14 +31,7 @@ class MediaSessionBridge {
         });
     }
 
-    setPlaybackState(state: "none" | "paused" | "playing"): void {
-        if (!("mediaSession" in navigator)) {
-            return;
-        }
-
-        navigator.mediaSession.playbackState = state;
-    }
-
+    /** Also marks the session as playing, which keeps the OS controls visible. */
     setTrack(track: CompiledTrack): void {
         if (!("mediaSession" in navigator)) {
             return;
@@ -48,6 +41,7 @@ class MediaSessionBridge {
             artist: "beets",
             title: track.title,
         });
+        navigator.mediaSession.playbackState = "playing";
     }
 
     updatePosition(seconds: number, track: CompiledTrack): void {

@@ -11,10 +11,6 @@ type RequestOptions = {
 };
 
 class Request {
-    static delete<T = unknown>(options: RequestOptions) {
-        return this.#request<T>({ ...options, method: "DELETE" });
-    }
-
     static get<T = unknown>(options: RequestOptions) {
         return this.#request<T>({ ...options, method: "GET" });
     }
@@ -59,7 +55,7 @@ class Request {
 
     static async #request<T>(
         options: {
-            method: "DELETE" | "GET" | "POST" | "PUT";
+            method: "GET" | "POST" | "PUT";
         } & RequestOptions
     ): Promise<T> {
         const { body, method, path, signal, token } = options;

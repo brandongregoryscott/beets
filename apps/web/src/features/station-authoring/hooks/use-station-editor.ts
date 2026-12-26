@@ -1,177 +1,148 @@
-import type { Playlist, Song, Station } from "@beets/common";
+import type { Playlist, Station } from "@beets/common";
 import { PlaylistDocument, StationDocument } from "@beets/common";
-import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { ApiQueries } from "@/services/api-queries";
 import { PlaylistsService } from "@/services/playlists-service";
-import { SongsService } from "@/services/songs-service";
 import { StationsService } from "@/services/stations-service";
 
+type StationDraft = { playlist: Playlist; station: Station };
+
 function useStationEditor() {
-    const [stations, setStations] = useState<Station[]>([]);
-    const [playlists, setPlaylists] = useState<Playlist[]>([]);
-    const [songs, setSongs] = useState<Song[]>([]);
+    const queryClient = useQueryClient();
+    const stations = useQuery(ApiQueries.stations);
+    const playlists = useQuery(ApiQueries.playlists);
+    const songs = useQuery(ApiQueries.songs);
+    const queries = [stations, playlists, songs];
     const [station, setStation] = useState<Station>();
     const [playlist, setPlaylist] = useState<Playlist>();
     const [token, setToken] = useState("");
-    const [error, setError] = useState("");
-    const [message, setMessage] = useState("");
-    const [loading, setLoading] = useState(true);
-    const [busy, setBusy] = useState(false);
-    const [retry, setRetry] = useState(0);
 
-    useEffect(() => {
-        const controller = new AbortController();
-
-        Promise.all([
-            StationsService.list(controller.signal),
-            PlaylistsService.list(controller.signal),
-            SongsService.list(controller.signal),
-        ])
-            .then(([loadedStations, loadedPlaylists, loadedSongs]) => {
-                if (controller.signal.aborted) {
-                    return;
-                }
-
-                setStations(loadedStations);
-                setPlaylists(loadedPlaylists);
-                setSongs(loadedSongs);
-                setLoading(false);
-            })
-            .catch((failure: unknown) => {
-                if (controller.signal.aborted) {
-                    return;
-                }
-
-                setError(
-                    failure instanceof Error ? failure.message : String(failure)
-                );
-                setLoading(false);
-            });
-
-        return () => controller.abort();
-    }, [retry]);
-
-    function handleNew() {
-        const id = crypto.randomUUID().replaceAll("-", "").slice(0, 15);
-        const playlistId = crypto.randomUUID().replaceAll("-", "").slice(0, 15);
-
-        setStation({ epochMs: Date.now(), id, name: "", playlistId, slug: "" });
-        setPlaylist({ id: playlistId, name: "", songIds: [] });
-        setError("");
-        setMessage("");
-    }
-
-    function handleSelect(id: string) {
-        const selected = stations.find((entry) => entry.id === id);
-
-        setStation(selected);
-        setPlaylist(
-            playlists.find((entry) => entry.id === selected?.playlistId)
-        );
-        setError("");
-        setMessage("");
-
-        if (
-            selected != null &&
-            !playlists.some((entry) => entry.id === selected.playlistId)
-        ) {
-            setError("This station's playlist is missing");
-        }
-    }
-
-    async function handleSave() {
-        if (station == null || playlist == null) {
-            return;
-        }
-
-        setBusy(true);
-        setError("");
-        setMessage("");
-
-        let playlistSaved = false;
-
-        try {
+    const save = useMutation({
+        mutationFn: async (draft: StationDraft) => {
             const nextPlaylist = PlaylistDocument.parse({
-                ...playlist,
-                name: playlist.name.trim(),
+                ...draft.playlist,
+                name: draft.playlist.name.trim(),
             });
             const nextStation = StationDocument.parseStation({
-                ...station,
+                ...draft.station,
                 epochMs: Date.now(),
-                name: station.name.trim(),
-                playlistId: playlist.id,
-                slug: station.slug.trim(),
+                name: draft.station.name.trim(),
+                playlistId: draft.playlist.id,
+                slug: draft.station.slug.trim(),
             });
             const savedPlaylist = await PlaylistsService.save(
                 nextPlaylist,
                 token
             );
 
-            playlistSaved = true;
             setPlaylist(savedPlaylist);
 
-            setPlaylists((current) => [
-                ...current.filter((entry) => entry.id !== savedPlaylist.id),
-                savedPlaylist,
-            ]);
+            queryClient.setQueryData(
+                ApiQueries.playlists.queryKey,
+                (current = []) => replaceById(current, savedPlaylist)
+            );
 
-            const saved = await StationsService.save(nextStation, token);
+            try {
+                return await StationsService.save(nextStation, token);
+            } catch (failure) {
+                const detail =
+                    failure instanceof Error
+                        ? failure.message
+                        : String(failure);
 
+                throw new Error(
+                    `Playlist saved, but the station could not be saved. ${detail} Fix the station and save again.`,
+                    { cause: failure }
+                );
+            }
+        },
+        networkMode: "always",
+        onSuccess: (saved) => {
             setStation(saved);
 
-            setStations((current) =>
-                // eslint-disable-next-line collation/prefer-lodash -- Keep locale ordering; sortBy uses lexical ordering.
-                [
-                    ...current.filter((entry) => entry.id !== saved.id),
-                    saved,
-                ].sort((left, right) => left.name.localeCompare(right.name))
+            queryClient.setQueryData(
+                ApiQueries.stations.queryKey,
+                (current = []) =>
+                    // eslint-disable-next-line collation/prefer-lodash -- Keep locale ordering; sortBy uses lexical ordering.
+                    replaceById(current, saved).sort((left, right) =>
+                        left.name.localeCompare(right.name)
+                    )
             );
+        },
+    });
 
-            setMessage(
-                "Saved. Restart the local API and reload listeners to activate this playlist."
-            );
-        } catch (failure) {
-            const detail =
-                failure instanceof Error ? failure.message : String(failure);
+    function edit(nextStation?: Station, nextPlaylist?: Playlist) {
+        setStation(nextStation);
+        setPlaylist(nextPlaylist);
+        save.reset();
+    }
 
-            setError(
-                playlistSaved
-                    ? `Playlist saved, but the station could not be saved. ${detail} Fix the station and save again.`
-                    : detail
-            );
-        } finally {
-            setBusy(false);
+    function handleNew() {
+        const id = crypto.randomUUID().replaceAll("-", "").slice(0, 15);
+        const playlistId = crypto.randomUUID().replaceAll("-", "").slice(0, 15);
+
+        edit(
+            { epochMs: Date.now(), id, name: "", playlistId, slug: "" },
+            { id: playlistId, name: "", songIds: [] }
+        );
+    }
+
+    function handleSelect(id: string) {
+        const selected = stations.data?.find((entry) => entry.id === id);
+
+        edit(
+            selected,
+            playlists.data?.find((entry) => entry.id === selected?.playlistId)
+        );
+    }
+
+    function handleSave() {
+        if (station != null && playlist != null) {
+            save.mutate({ playlist, station });
         }
     }
 
-    function handleRetry() {
-        setStation(undefined);
-        setPlaylist(undefined);
-        setMessage("");
-        setError("");
-        setLoading(true);
+    function handleReload() {
+        edit();
 
-        setRetry((current) => current + 1);
+        queries.forEach((query) => void query.refetch());
     }
 
+    // An edit must start from saved data, so cached lists are not shown early.
+    const loading = queries.some((query) => query.isFetching);
+    const loadError = queries.find((query) => query.error != null)?.error;
+    const missingPlaylist =
+        station != null && playlist == null
+            ? "This station's playlist is missing"
+            : undefined;
+
     return {
-        busy,
-        error,
+        busy: save.isPending,
+        error: loading
+            ? undefined
+            : (save.error?.message ?? loadError?.message ?? missingPlaylist),
         handleNew,
-        handleRetry,
+        handleReload,
         handleSave,
         handleSelect,
         loading,
-        message,
+        message: save.isSuccess
+            ? "Saved. Restart the local API and reload listeners to activate this playlist."
+            : undefined,
         playlist,
-        playlists,
         setPlaylist,
         setStation,
         setToken,
-        songs,
+        songs: songs.data ?? [],
         station,
-        stations,
+        stations: stations.data ?? [],
         token,
     };
+}
+
+function replaceById<T extends { id: string }>(entries: T[], saved: T): T[] {
+    return [...entries.filter((entry) => entry.id !== saved.id), saved];
 }
 
 export { useStationEditor };

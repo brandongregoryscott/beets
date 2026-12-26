@@ -1,9 +1,9 @@
 import type { PreparedSample } from "@beets/common";
 import { Button, Box, Flex, Stack } from "@chakra-ui/react";
-import type { AuditionPlaybackOptions } from "@/audio/sample-audition";
+import type { AuditionOptions } from "@/audio/sample-audition";
 
 type SampleSlicesProps = {
-    onPlay: (sample: PreparedSample, options: AuditionPlaybackOptions) => void;
+    onPlay: (sample: PreparedSample, options: AuditionOptions) => void;
     sample: PreparedSample;
 };
 

@@ -11,13 +11,12 @@ type AuditionSnapshot = Readonly<{
 
 type Drone = { key: string; mode: null | string };
 
-type AuditionPlaybackOptions = {
+type AuditionOptions = {
+    drone?: Drone;
     duration?: number;
     gain?: number;
     offset?: number;
 };
-
-type AuditionOptions = { drone?: Drone } & AuditionPlaybackOptions;
 
 /** Semitones between the reference drone and a proposed key. */
 const NOTE_OFFSETS: Record<string, number> = {
@@ -53,118 +52,12 @@ class SampleAudition {
     static #state: AuditionSnapshot = {};
 
     /**
-     * Replaces active and pending auditions. Failures are published as
-     * state.error.
+     * Replaces active and pending auditions, with a drone when one is given.
+     * Failures are published as state.error.
      */
-    static play(
+    static async play(
         sample: PreparedSample,
-        options: AuditionPlaybackOptions = {}
-    ): Promise<void> {
-        return this.#play(sample, options);
-    }
-
-    /**
-     * Starts a sample and its triad together. Failures are published as
-     * state.error.
-     */
-    static playAgainstDrone(
-        sample: PreparedSample,
-        key: string,
-        mode: null | string
-    ): Promise<void> {
-        return this.#play(sample, { drone: { key, mode } });
-    }
-
-    /** Invalidates pending requests and disposes both sample and drone. */
-    static stop(): void {
-        this.#request++;
-        this.#disposeAudio();
-        this.#setState({});
-    }
-
-    /** The last observer leaving ends the audition, including pending work. */
-    static subscribe(listener: () => void): () => void {
-        this.#listeners.add(listener);
-
-        return () => {
-            if (
-                this.#listeners.delete(listener) &&
-                this.#listeners.size === 0
-            ) {
-                this.stop();
-            }
-        };
-    }
-
-    /** Toggles from the current snapshot, even before React has rendered it. */
-    static toggle(
-        sample: PreparedSample,
-        options?: AuditionPlaybackOptions
-    ): Promise<void> {
-        const { loadingId, playingId } = this.#state;
-
-        if (sample.id === playingId || sample.id === loadingId) {
-            this.stop();
-
-            return Promise.resolve();
-        }
-
-        return this.play(sample, options);
-    }
-
-    /** Root, third and fifth, minor third when the mode is minor. */
-    static triadFrequencies(key: string, mode: null | string): number[] {
-        const root = NOTE_OFFSETS[key] ?? 0;
-        const third = mode === "minor" ? 3 : 4;
-
-        return [0, third, 7].map(
-            (interval) => DRONE_ROOT_HZ * 2 ** ((root + interval) / 12)
-        );
-    }
-
-    /** Keys the drone can be built on, in semitone order. */
-    static get keys(): string[] {
-        return sortBy(Object.entries(NOTE_OFFSETS), ([, left]) => left).map(
-            ([key]) => key
-        );
-    }
-
-    /** The sample playing right now, so a list can show what to stop. */
-    static get playingId(): string | undefined {
-        return this.#state.playingId;
-    }
-
-    /** Stable immutable snapshot for useSyncExternalStore. */
-    static get state(): AuditionSnapshot {
-        return this.#state;
-    }
-
-    static #disposeAudio(): void {
-        const source = this.#current;
-
-        this.#current = undefined;
-
-        if (source != null) {
-            // Stop can fire onended; this method already owns disposal.
-            source.onended = () => undefined;
-            source.stop();
-            source.dispose();
-        }
-
-        this.#disposeDrone();
-    }
-
-    static #disposeDrone(): void {
-        const drone = this.#drone;
-
-        this.#drone = undefined;
-        drone?.releaseAll();
-        drone?.dispose();
-    }
-
-    static async #play(
-        sample: PreparedSample,
-        options: AuditionOptions
+        options: AuditionOptions = {}
     ): Promise<void> {
         const { drone, duration, gain, offset = 0 } = options;
         const request = ++this.#request;
@@ -251,6 +144,88 @@ class SampleAudition {
         }
     }
 
+    /** Invalidates pending requests and disposes both sample and drone. */
+    static stop(): void {
+        this.#request++;
+        this.#disposeAudio();
+        this.#setState({});
+    }
+
+    /** The last observer leaving ends the audition, including pending work. */
+    static subscribe(listener: () => void): () => void {
+        this.#listeners.add(listener);
+
+        return () => {
+            if (
+                this.#listeners.delete(listener) &&
+                this.#listeners.size === 0
+            ) {
+                this.stop();
+            }
+        };
+    }
+
+    /** Toggles from the current snapshot, even before React has rendered it. */
+    static toggle(
+        sample: PreparedSample,
+        options?: AuditionOptions
+    ): Promise<void> {
+        const { loadingId, playingId } = this.#state;
+
+        if (sample.id === playingId || sample.id === loadingId) {
+            this.stop();
+
+            return Promise.resolve();
+        }
+
+        return this.play(sample, options);
+    }
+
+    /** Root, third and fifth, minor third when the mode is minor. */
+    static triadFrequencies(key: string, mode: null | string): number[] {
+        const root = NOTE_OFFSETS[key] ?? 0;
+        const third = mode === "minor" ? 3 : 4;
+
+        return [0, third, 7].map(
+            (interval) => DRONE_ROOT_HZ * 2 ** ((root + interval) / 12)
+        );
+    }
+
+    /** Keys the drone can be built on, in semitone order. */
+    static get keys(): string[] {
+        return sortBy(Object.entries(NOTE_OFFSETS), ([, left]) => left).map(
+            ([key]) => key
+        );
+    }
+
+    /** Stable immutable snapshot for useSyncExternalStore. */
+    static get state(): AuditionSnapshot {
+        return this.#state;
+    }
+
+    static #disposeAudio(): void {
+        const source = this.#current;
+
+        this.#current = undefined;
+
+        if (source != null) {
+            // Stop can fire onended; this method already owns disposal.
+            source.onended = () => undefined;
+            source.stop();
+            source.dispose();
+        }
+
+        this.#disposeDrone();
+    }
+
+    static #disposeDrone(): void {
+        const drone = this.#drone;
+
+        this.#drone = undefined;
+        drone?.releaseAll();
+        drone?.dispose();
+    }
+
     static #setState(state: AuditionSnapshot): void {
         const previous = this.#state;
 
@@ -269,4 +244,4 @@ class SampleAudition {
 }
 
 export { SampleAudition };
-export type { AuditionPlaybackOptions, AuditionSnapshot };
+export type { AuditionOptions };

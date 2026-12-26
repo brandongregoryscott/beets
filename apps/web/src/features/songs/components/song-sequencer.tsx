@@ -19,7 +19,7 @@ import { toaster } from "@/components";
 import { useAudition } from "@/hooks/use-audition";
 import { usePlayerSelector } from "@/hooks/use-player-state";
 import { SampleUtils } from "@/utilities/sample-utils";
-import type { SeekCommit } from "../hooks/use-song-editor";
+import type { SeekCommit } from "../hooks/use-song-preview";
 import type { LayerUpdate, ToggleOptions } from "./song-layer-editor";
 import { TRACK_COLUMNS, TRACK_GAP } from "../constants/tracks";
 import { SongSteps } from "../utilities/song-steps";
