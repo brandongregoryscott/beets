@@ -1,50 +1,17 @@
 // @vitest-environment jsdom
 import { SampleFactory } from "@beets/common/testing";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, createElement } from "react";
-import { describe, afterEach, expect, it, vi } from "vitest";
-import { renderHook } from "@/test/render-hook";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderQueryHook, settle } from "@/test/render-query-hook";
 import { useSampleLibrary } from "./use-sample-library";
 
-const cleanups: (() => Promise<void>)[] = [];
-
 describe("useSampleLibrary", () => {
-    afterEach(async () => {
-        for (const cleanup of cleanups.splice(0)) {
-            await cleanup();
-        }
-
+    afterEach(() => {
         vi.unstubAllGlobals();
         vi.clearAllMocks();
     });
 
-    async function mount() {
-        const client = new QueryClient({
-            defaultOptions: { queries: { gcTime: 0 } },
-        });
-        const hook = await renderHook(
-            useSampleLibrary,
-            undefined,
-            ({ children }) =>
-                createElement(QueryClientProvider, { client }, children)
-        );
-
-        cleanups.push(async () => {
-            await hook.unmount();
-            client.clear();
-        });
-
-        return hook;
-    }
-
-    async function settle(assert: () => void) {
-        await vi.waitFor(async () => {
-            await act(async () => {
-                await new Promise((resolve) => setTimeout(resolve, 0));
-            });
-            assert();
-        });
-    }
+    const mount = () => renderQueryHook(useSampleLibrary, undefined);
 
     it("loads uploaded samples from the API with record IDs, source names and audio URLs", async () => {
         const record = SampleFactory.build({ name: "apple" });
@@ -83,7 +50,7 @@ describe("useSampleLibrary", () => {
         const hook = await mount();
 
         expect(hook.current.isLoading).toBe(true);
-        await cleanups.pop()?.();
+        await hook.unmount();
         expect(request.mock.calls[0][1]?.signal?.aborted).toBe(true);
         await act(async () => {
             pending.resolve(Response.json([SampleFactory.build()]));

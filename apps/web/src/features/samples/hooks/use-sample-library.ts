@@ -1,15 +1,11 @@
 import type { Sample } from "@beets/common";
 import { useQuery } from "@tanstack/react-query";
-import { SamplesService } from "@/services/samples-service";
+import { ApiQueries } from "@/services/api-queries";
 import { SampleUtils } from "@/utilities/sample-utils";
 
 function useSampleLibrary() {
     const { data, error, isLoading } = useQuery({
-        networkMode: "always",
-        queryFn: (context) => SamplesService.list(context.signal),
-        queryKey: ["samples"],
-        refetchOnWindowFocus: false,
-        retry: false,
+        ...ApiQueries.samples,
         select: sortSamplesForPlayback,
     });
 

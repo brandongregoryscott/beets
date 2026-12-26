@@ -134,7 +134,7 @@ describe("SampleAudition", () => {
             await playing;
 
             expect(mocks.sources).toHaveLength(0);
-            expect(SampleAudition.playingId).toBeUndefined();
+            expect(SampleAudition.state.playingId).toBeUndefined();
         });
 
         it("does not decode or start after Stop during audio unlock", async () => {
@@ -165,7 +165,7 @@ describe("SampleAudition", () => {
             pending.resolve();
             await first;
 
-            expect(SampleAudition.playingId).toBe("b");
+            expect(SampleAudition.state.playingId).toBe("b");
             expect(mocks.sources).toHaveLength(1);
             expect(mocks.sources[0].stopped).toBe(false);
         });
@@ -175,11 +175,9 @@ describe("SampleAudition", () => {
 
             mocks.unlock.mockReturnValueOnce(pending.promise);
 
-            const playing = SampleAudition.playAgainstDrone(
-                sample(),
-                "C",
-                "major"
-            );
+            const playing = SampleAudition.play(sample(), {
+                drone: { key: "C", mode: "major" },
+            });
 
             SampleAudition.stop();
             pending.resolve();
@@ -190,7 +188,9 @@ describe("SampleAudition", () => {
         });
 
         it("stops the drone with its sample", async () => {
-            await SampleAudition.playAgainstDrone(sample(), "C", "major");
+            await SampleAudition.play(sample(), {
+                drone: { key: "C", mode: "major" },
+            });
 
             SampleAudition.stop();
 
@@ -241,7 +241,9 @@ describe("SampleAudition", () => {
         });
 
         it("stops active audio immediately when another sample starts loading", async () => {
-            await SampleAudition.playAgainstDrone(sample("a"), "C", "minor");
+            await SampleAudition.play(sample("a"), {
+                drone: { key: "C", mode: "minor" },
+            });
 
             const pending = Promise.withResolvers<void>();
 
@@ -256,11 +258,13 @@ describe("SampleAudition", () => {
 
             expect(stopped).toBe(true);
             expect(droneDisposed).toBe(true);
-            expect(SampleAudition.playingId).toBe("b");
+            expect(SampleAudition.state.playingId).toBe("b");
         });
 
         it("cleans up sample and drone on natural completion", async () => {
-            await SampleAudition.playAgainstDrone(sample(), "C", "minor");
+            await SampleAudition.play(sample(), {
+                drone: { key: "C", mode: "minor" },
+            });
 
             mocks.ended[0]();
 
@@ -274,11 +278,13 @@ describe("SampleAudition", () => {
 
             const [ended] = mocks.ended;
 
-            await SampleAudition.playAgainstDrone(sample("b"), "C", "minor");
+            await SampleAudition.play(sample("b"), {
+                drone: { key: "C", mode: "minor" },
+            });
 
             ended();
 
-            expect(SampleAudition.playingId).toBe("b");
+            expect(SampleAudition.state.playingId).toBe("b");
             expect(mocks.sources[1].disposed).toBe(false);
             expect(mocks.drones[0].disposed).toBe(false);
         });
@@ -289,11 +295,9 @@ describe("SampleAudition", () => {
 
             mocks.load.mockReturnValueOnce(pending.promise);
 
-            const playing = SampleAudition.playAgainstDrone(
-                sample(),
-                "C",
-                "major"
-            );
+            const playing = SampleAudition.play(sample(), {
+                drone: { key: "C", mode: "major" },
+            });
 
             await Promise.resolve();
 
@@ -310,11 +314,13 @@ describe("SampleAudition", () => {
             const first = subscribe(vi.fn());
             const last = subscribe(vi.fn());
 
-            await SampleAudition.playAgainstDrone(sample("a"), "C", "major");
+            await SampleAudition.play(sample("a"), {
+                drone: { key: "C", mode: "major" },
+            });
 
             first();
 
-            const stillPlaying = SampleAudition.playingId;
+            const stillPlaying = SampleAudition.state.playingId;
 
             last();
 
@@ -333,7 +339,9 @@ describe("SampleAudition", () => {
 
             subscribe(listener);
 
-            await SampleAudition.playAgainstDrone(sample("a"), "C", "major");
+            await SampleAudition.play(sample("a"), {
+                drone: { key: "C", mode: "major" },
+            });
 
             expect(SampleAudition.state).toEqual({
                 error: "Could not audition a: Download failed",
@@ -393,7 +401,9 @@ describe("SampleAudition", () => {
                 throw new Error("Invalid offset");
             });
 
-            await SampleAudition.playAgainstDrone(sample("a"), "C", "major");
+            await SampleAudition.play(sample("a"), {
+                drone: { key: "C", mode: "major" },
+            });
 
             expect(SampleAudition.state).toEqual({
                 error: "Could not audition a: Invalid offset",
@@ -408,7 +418,9 @@ describe("SampleAudition", () => {
                 throw new Error("Synth failed");
             });
 
-            await SampleAudition.playAgainstDrone(sample("a"), "C", "major");
+            await SampleAudition.play(sample("a"), {
+                drone: { key: "C", mode: "major" },
+            });
 
             expect(SampleAudition.state).toEqual({
                 error: "Could not audition a: Synth failed",

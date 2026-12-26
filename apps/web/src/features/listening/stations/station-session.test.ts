@@ -2,10 +2,7 @@ import { SampleFactory } from "@beets/common/testing";
 import { describe, afterEach, expect, it, vi } from "vitest";
 import { SamplesService } from "@/services/samples-service";
 import { SongsService } from "@/services/songs-service";
-import {
-    StationMissingError,
-    StationsService,
-} from "@/services/stations-service";
+import { StationsService } from "@/services/stations-service";
 import { SongFactory, StationSnapshotFactory } from "@/test/factories";
 import { players } from "@/test/mock-player";
 import { songTrack } from "@/utilities/song-track";
@@ -120,7 +117,9 @@ describe("StationSession", () => {
 
     it("reports unknown stations as missing without allocating a Player", async () => {
         vi.spyOn(StationsService, "load").mockRejectedValue(
-            new StationMissingError()
+            Object.assign(new Error("Station not found"), {
+                name: "ERROR_NOT_FOUND",
+            })
         );
 
         const publish = vi.fn();

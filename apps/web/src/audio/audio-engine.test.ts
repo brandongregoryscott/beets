@@ -12,6 +12,7 @@ import { songTrack } from "@/utilities/song-track";
 type ConstructorOptions = { gain?: number };
 
 const mocks = vi.hoisted(() => ({
+    ambience: { dispose: vi.fn() },
     gains: [] as {
         connect: (destination: unknown) => void;
         dispose: () => void;
@@ -43,9 +44,23 @@ vi.mock("tone", () => ({
 
         disconnect() {}
     },
-    getContext: () => ({ isOffline: false }),
+    gainToDb: (gain: number) => gain,
     immediate: () => 0,
     now: () => 0.1,
+    Player: class {
+        connect = () => this;
+
+        dispose = mocks.ambience.dispose;
+
+        start = vi.fn();
+
+        // Tone rejects a stop when rounding puts the transport before zero.
+        stop = () => {
+            throw new RangeError("Value must be within [0, Infinity]");
+        };
+
+        sync = () => this;
+    },
     start: async () => undefined,
     Transport: {
         bpm: { value: 0 },
@@ -61,7 +76,7 @@ vi.mock("tone", () => ({
 }));
 
 vi.mock("@/audio/sample-buffers", () => ({
-    SampleBuffers: { loadIds: mocks.load, register: vi.fn() },
+    SampleBuffers: { get: () => ({}), loadIds: mocks.load },
 }));
 
 vi.mock("@/audio/trigger-engine", () => ({
@@ -284,6 +299,19 @@ describe("AudioEngine", () => {
         await vi.advanceTimersByTimeAsync(100);
 
         expect(callbacks.onTrackEnd).not.toHaveBeenCalled();
+    });
+
+    it("releases ambience without an explicit stop, which Tone can reject", async () => {
+        const engine = new AudioEngine();
+        const track = CompiledTrackFactory.build({
+            ambience: [{ fadeSeconds: 0, sampleId: "vinyl", volume: 1 }],
+        });
+
+        await engine.load(track, callbacks);
+        engine.stop();
+
+        expect(mocks.ambience.dispose).toHaveBeenCalledOnce();
+        expect(mocks.gains[0].dispose).toHaveBeenCalledOnce();
     });
 
     it("clears only the events scheduled by this engine", async () => {

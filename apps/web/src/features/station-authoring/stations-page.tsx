@@ -24,7 +24,7 @@ function StationsPage() {
 
     function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        void editor.handleSave();
+        editor.handleSave();
     }
 
     function handleNameChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -47,8 +47,8 @@ function StationsPage() {
         <AdminLayout
             description="Choose saved songs and arrange the playlist everyone hears on a station."
             title="Stations & playlists">
-            {!isEmpty(editor.error) && <ErrorMessage message={editor.error} />}
-            {!isEmpty(editor.message) && (
+            {editor.error != null && <ErrorMessage message={editor.error} />}
+            {editor.message != null && (
                 <Text role="status">{editor.message}</Text>
             )}
             {editor.loading ? (
@@ -89,7 +89,7 @@ function StationsPage() {
                                             New station
                                         </Button>
                                         <Button
-                                            onClick={editor.handleRetry}
+                                            onClick={editor.handleReload}
                                             variant="plain">
                                             Reload saved data
                                         </Button>

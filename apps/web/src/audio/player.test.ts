@@ -70,7 +70,6 @@ vi.mock("tone", () => {
         Destination: {},
         Gain,
         gainToDb: (value: number) => value,
-        getContext: () => ({ isOffline: false }),
         immediate: () => Date.now() / 1000,
         loaded: async () => undefined,
         now: () => Date.now() / 1000 + 0.1,
@@ -81,10 +80,8 @@ vi.mock("tone", () => {
 
 vi.mock("@/audio/sample-buffers", () => ({
     SampleBuffers: {
-        clear: () => undefined,
         get: () => undefined,
         loadIds: mocks.load,
-        setLibrary: () => undefined,
     },
 }));
 

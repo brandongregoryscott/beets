@@ -7,7 +7,6 @@ import type {
 } from "@/features/listening/stations/station-source";
 import { AudioEngine } from "@/audio/audio-engine";
 import { MediaSessionBridge } from "@/audio/media-session-bridge";
-import { PlaylistManager } from "@/audio/playlist-manager";
 
 type PlayerState = Readonly<{
     error?: Error;
@@ -17,7 +16,7 @@ type PlayerState = Readonly<{
     track?: CompiledTrack;
 }>;
 
-/** Coordinates the audio engine, playlist and media session. */
+/** Plays a queue of tracks through the audio engine and media session. */
 class Player {
     /** Live station and preview playback exclusively share the application transport. */
     static #active: Player | undefined;
@@ -32,17 +31,17 @@ class Player {
         };
     };
 
-    #audioEngine: AudioEngine;
+    #audioEngine = new AudioEngine();
 
     #controller = new AbortController();
 
     #disposed = false;
 
+    #index = -1;
+
     #listeners = new Set<() => void>();
 
-    #mediaSession: MediaSessionBridge;
-
-    #playlist: PlaylistManager;
+    #mediaSession = new MediaSessionBridge();
 
     #preparation: Promise<void> = Promise.resolve();
 
@@ -58,13 +57,11 @@ class Player {
 
     #toggleVersion = 0;
 
+    #tracks: CompiledTrack[] = [];
+
     #trackVersion = 0;
 
     constructor(readonly stationSource?: StationSource) {
-        this.#audioEngine = new AudioEngine();
-        this.#mediaSession = new MediaSessionBridge();
-        this.#playlist = new PlaylistManager();
-
         // Sync mute state, or a track loaded before the first play would start
         // at full gain.
         this.#audioEngine.setMuted(true);
@@ -79,7 +76,7 @@ class Player {
     }
 
     addToPlaylist(track: CompiledTrack): void {
-        this.#playlist.addTrack(track);
+        this.#tracks.push(track);
     }
 
     /**
@@ -87,11 +84,11 @@ class Player {
      * are published in the snapshot.
      */
     initAtTrackTime(trackIndex: number, seconds: number): Promise<void> {
-        if (this.#disposed || isEmpty(this.#playlist.getPlaylist())) {
+        if (this.#disposed || isEmpty(this.#tracks)) {
             return Promise.resolve();
         }
 
-        if (this.#playlist.getCurrentIndex() === trackIndex) {
+        if (this.#index === trackIndex) {
             return this.#preparation;
         }
 
@@ -122,8 +119,7 @@ class Player {
             this.#previewMix = track.layerMix;
         }
 
-        this.#playlist.clear();
-        this.#playlist.addTrack(track);
+        this.#tracks = [track];
 
         return this.#playTrack(0, offsetSeconds);
     }
@@ -148,7 +144,7 @@ class Player {
      * are published in the snapshot.
      */
     startStation(): Promise<void> {
-        if (this.#disposed || isEmpty(this.#playlist.getPlaylist())) {
+        if (this.#disposed || isEmpty(this.#tracks)) {
             return Promise.resolve();
         }
 
@@ -210,7 +206,7 @@ class Player {
                 } else if (this.#state.error != null) {
                     // Unmuting alone would present a failed load as playing.
                     await this.#playTrack(
-                        this.#playlist.getCurrentIndex(),
+                        this.#index,
                         this.#state.positionSeconds
                     );
                 }
@@ -267,21 +263,13 @@ class Player {
     }
 
     #playNext(): void {
-        if (isEmpty(this.#playlist.getPlaylist())) {
-            return;
-        }
-
         if (this.#stationPlayback) {
             void this.#playLive();
 
             return;
         }
 
-        const nextIndex = this.#playlist.advance();
-
-        if (nextIndex >= 0) {
-            void this.#playTrack(nextIndex);
-        }
+        void this.#playTrack((this.#index + 1) % this.#tracks.length);
     }
 
     #playTrack(
@@ -291,9 +279,9 @@ class Player {
     ): Promise<void> {
         const version = ++this.#trackVersion;
 
-        this.#playlist.setIndex(playlistIndex);
+        this.#index = playlistIndex;
 
-        const queuedTrack = this.#playlist.getCurrentTrack();
+        const queuedTrack = this.#tracks[playlistIndex];
 
         if (queuedTrack == null) {
             return Promise.resolve();
@@ -320,7 +308,6 @@ class Player {
         }
 
         this.#mediaSession.setTrack(track);
-        this.#mediaSession.setPlaybackState("playing");
         this.#publish({
             error: undefined,
             positionSeconds: startSeconds,

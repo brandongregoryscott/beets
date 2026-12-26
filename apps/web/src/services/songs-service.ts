@@ -32,6 +32,4 @@ class SongsService {
     }
 }
 
-class SongMissingError extends Error {}
-
-export { SongMissingError, SongsService };
+export { SongsService };

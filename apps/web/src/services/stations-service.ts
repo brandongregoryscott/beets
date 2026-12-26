@@ -47,6 +47,4 @@ class StationsService {
     }
 }
 
-class StationMissingError extends Error {}
-
-export { StationMissingError, StationsService };
+export { StationsService };

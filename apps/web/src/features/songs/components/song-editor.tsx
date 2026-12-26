@@ -1,3 +1,4 @@
+import type { Song } from "@beets/common";
 import type { ChangeEvent } from "react";
 import { SongDocument } from "@beets/common";
 import {
@@ -26,7 +27,7 @@ function SongEditor(props: SongEditorProps) {
     const { songId } = props;
     const navigate = useNavigate();
     const editor = useSongEditor(songId);
-    const { song } = editor;
+    const { preview, song } = editor;
     const isDraft = songId == null;
     const status = editor.dirty ? "Unsaved changes" : editor.message;
 
@@ -81,10 +82,8 @@ function SongEditor(props: SongEditorProps) {
         }
     }
 
-    async function handleSaveSong() {
-        const saved = await editor.handleSave();
-
-        if (!(saved != null && isDraft)) {
+    async function handleSaved(saved: Song) {
+        if (!isDraft) {
             return;
         }
 
@@ -100,8 +99,12 @@ function SongEditor(props: SongEditorProps) {
         });
     }
 
+    function handleSaveSong() {
+        editor.handleSave({ onSuccess: (saved) => void handleSaved(saved) });
+    }
+
     function handlePlay() {
-        void editor.handlePlay();
+        void preview.handlePlay();
     }
 
     function handleTokenChange(event: ChangeEvent<HTMLInputElement>) {
@@ -132,8 +135,8 @@ function SongEditor(props: SongEditorProps) {
             description="Arrange samples, adjust the mix and preview your song."
             title={isDraft ? "New song" : "Edit song"}>
             {editor.loadingSong && <Text role="status">Loading song…</Text>}
-            {!isEmpty(editor.error) && <ErrorMessage message={editor.error} />}
-            {!isEmpty(editor.samplesError) && (
+            {editor.error != null && <ErrorMessage message={editor.error} />}
+            {editor.samplesError != null && (
                 <ErrorMessage message={editor.samplesError} />
             )}
             <chakra.fieldset
@@ -195,19 +198,19 @@ function SongEditor(props: SongEditorProps) {
                                         </Stack>
                                         <Flex flexWrap="wrap" gap="3">
                                             <Button
-                                                aria-pressed={editor.playing}
-                                                loading={editor.loadingAudio}
+                                                aria-pressed={preview.playing}
+                                                loading={preview.loading}
                                                 onClick={handlePlay}
                                                 size="sm">
                                                 Play
                                             </Button>
                                             <Button
                                                 disabled={
-                                                    !editor.playing &&
-                                                    !editor.loadingAudio &&
-                                                    editor.seekCommit == null
+                                                    !preview.playing &&
+                                                    !preview.loading &&
+                                                    preview.seekCommit == null
                                                 }
-                                                onClick={editor.handleStop}
+                                                onClick={preview.handleStop}
                                                 size="sm">
                                                 Stop
                                             </Button>
@@ -224,12 +227,14 @@ function SongEditor(props: SongEditorProps) {
                                         </Flex>
                                     </Flex>
                                     <SongSeekControl
-                                        disabled={editor.loadingAudio}
-                                        durationSeconds={editor.durationSeconds}
-                                        onSeek={editor.handleSeek}
-                                        player={editor.player}
+                                        disabled={preview.loading}
+                                        durationSeconds={
+                                            preview.durationSeconds
+                                        }
+                                        onSeek={preview.handleSeek}
+                                        player={preview.player}
                                         selectedSeconds={
-                                            editor.seekCommit?.seconds ?? 0
+                                            preview.seekCommit?.seconds ?? 0
                                         }
                                     />
                                     <Text color="muted" fontSize="xs">
@@ -254,12 +259,12 @@ function SongEditor(props: SongEditorProps) {
                             <SongSequencer
                                 key={song.id}
                                 onChange={editor.handleEdit}
-                                onSeek={editor.handleSeek}
-                                onStopSong={editor.handleStop}
-                                player={editor.player}
+                                onSeek={preview.handleSeek}
+                                onStopSong={preview.handleStop}
+                                player={preview.player}
                                 samples={editor.samples}
-                                seekCommit={editor.seekCommit}
-                                seekDisabled={editor.loadingAudio}
+                                seekCommit={preview.seekCommit}
+                                seekDisabled={preview.loading}
                                 song={song}
                             />
                             {!config.localAuthoring && (
