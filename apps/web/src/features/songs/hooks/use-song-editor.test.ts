@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
+import { SongFactory } from "@beets/common/testing";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SamplesService } from "@/services/samples-service";
 import { SongsService } from "@/services/songs-service";
-import { SongFactory } from "@/test/factories";
 import { renderQueryHook, settle } from "@/test/render-query-hook";
 import { useSongEditor } from "./use-song-editor";
 

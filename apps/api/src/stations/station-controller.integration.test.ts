@@ -7,9 +7,9 @@ import {
     SongFactory,
     SongLayerFactory,
     StationFactory,
+    StationSnapshotFactory,
 } from "@beets/common/testing";
 import { describe, beforeAll, expect, it } from "vitest";
-import { StationSnapshotFactory } from "../../test/factories/index.js";
 import {
     putDocument,
     setUpTestApi,
@@ -21,17 +21,27 @@ let base: string;
 
 const token = "local-station-authoring-test";
 
-const authoringStation = StationSnapshotFactory.build().station;
+const firstSong = SongFactory.build({ definition: { layers: [] } });
+
+const secondSong = SongFactory.build({
+    definition: { layers: [] },
+    id: "song00000000002",
+});
+
+const savedSnapshot = StationSnapshotFactory.build({
+    playlist: { songIds: [firstSong.id, secondSong.id, firstSong.id] },
+    songs: [firstSong, secondSong],
+});
+
+const authoringStation = savedSnapshot.station;
 
 describe("StationController", () => {
     beforeAll(async () => {
-        const snapshot = StationSnapshotFactory.build();
-
-        await api.createSongs(snapshot.songs);
-        await api.client.collection("playlists").create(snapshot.playlist);
+        await api.createSongs(savedSnapshot.songs);
+        await api.client.collection("playlists").create(savedSnapshot.playlist);
         await api.client.collection("stations").create({
-            ...snapshot.station,
-            playlist: snapshot.station.playlistId,
+            ...savedSnapshot.station,
+            playlist: savedSnapshot.station.playlistId,
         });
         base = await api.start({ songWriteToken: token });
     }, 15000);
@@ -41,7 +51,7 @@ describe("StationController", () => {
             base + ApiRoutes.station("test")
         ).then((response) => response.json());
 
-        expect(snapshot).toEqual(StationSnapshotFactory.build());
+        expect(snapshot).toEqual(savedSnapshot);
 
         const current: StationPosition = await fetch(
             base + ApiRoutes.stationPosition("test")
@@ -161,9 +171,7 @@ describe("StationController", () => {
             base + ApiRoutes.station(station.slug)
         ).then((response) => response.json());
 
-        expect(loaded.playlist.songIds).toEqual(
-            StationSnapshotFactory.build().playlist.songIds
-        );
+        expect(loaded.playlist.songIds).toEqual(savedSnapshot.playlist.songIds);
         expect(loaded.songs.map((song) => song.id)).toEqual(
             loaded.playlist.songIds
         );

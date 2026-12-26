@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
+import { SongFactory, StationSnapshotFactory } from "@beets/common/testing";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PlaylistsService } from "@/services/playlists-service";
 import { SongsService } from "@/services/songs-service";
 import { StationsService } from "@/services/stations-service";
-import { SongFactory, StationSnapshotFactory } from "@/test/factories";
 import { renderQueryHook, settle } from "@/test/render-query-hook";
 import { useStationEditor } from "./use-station-editor";
 

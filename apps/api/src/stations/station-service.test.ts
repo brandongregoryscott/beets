@@ -3,11 +3,11 @@ import {
     SampleFactory,
     SongAmbienceFactory,
     SongFactory,
+    StationSnapshotFactory,
 } from "@beets/common/testing";
 import Task from "true-myth/task";
 import { describe, expect, it, vi } from "vitest";
 import type { PlaylistStorageError } from "../playlists/playlist-store.js";
-import { StationSnapshotFactory } from "../../test/factories/index.js";
 import {
     MockPlaylistStore,
     MockSampleStore,
@@ -19,6 +19,9 @@ import { StationService } from "./station-service.js";
 function dependencies(snapshot = StationSnapshotFactory.build()) {
     const store = new MockStationStore();
     const playlists = new MockPlaylistStore();
+
+    playlists.get.mockImplementation(() => Task.resolve(snapshot.playlist));
+
     const samples = new MockSampleStore();
 
     samples.getMany.mockReturnValue(Task.resolve(new Map()));
@@ -106,7 +109,19 @@ describe("StationService", () => {
     });
 
     it("uses the persisted epoch for timing and preserves repeated playlist slots", async () => {
-        const { service, snapshot, songs } = dependencies();
+        const first = SongFactory.build({
+            definition: { bpm: 60, layers: [], lengthBeats: 4 },
+        });
+        const second = SongFactory.build({
+            definition: { bpm: 60, layers: [], lengthBeats: 6 },
+            id: "song00000000002",
+        });
+        const { service, snapshot, songs } = dependencies(
+            StationSnapshotFactory.build({
+                playlist: { songIds: [first.id, second.id, first.id] },
+                songs: [first, second],
+            })
+        );
 
         const position = await service.getPosition(snapshot.station.id);
 
@@ -142,31 +157,20 @@ describe("StationService", () => {
     it("loads event and ambience Samples once while preserving repeated Songs", async () => {
         const eventSample = SampleFactory.build();
         const ambienceSample = SampleFactory.build({ id: "sample000000002" });
+        const first = SongFactory.build({
+            definition: {
+                ambience: [
+                    SongAmbienceFactory.build({ sampleId: ambienceSample.id }),
+                ],
+            },
+        });
+        const second = SongFactory.build({ id: "song00000000002" });
         const { samples, service, snapshot } = dependencies(
-            StationSnapshotFactory.build(
-                {},
-                {
-                    associations: {
-                        samples: [eventSample, ambienceSample],
-                        songs: [
-                            SongFactory.build({
-                                definition: {
-                                    ambience: [
-                                        SongAmbienceFactory.build({
-                                            sampleId: ambienceSample.id,
-                                        }),
-                                    ],
-                                },
-                                title: "First",
-                            }),
-                            SongFactory.build({
-                                id: "song00000000002",
-                                title: "Second",
-                            }),
-                        ],
-                    },
-                }
-            )
+            StationSnapshotFactory.build({
+                playlist: { songIds: [first.id, second.id, first.id] },
+                samples: [eventSample, ambienceSample],
+                songs: [first, second],
+            })
         );
 
         samples.getMany.mockReturnValue(

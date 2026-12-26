@@ -1,7 +1,7 @@
 import type { Playlist } from "@beets/common";
 import { ApiRoutes } from "@beets/common";
+import { SongFactory, StationSnapshotFactory } from "@beets/common/testing";
 import { describe, beforeAll, expect, it } from "vitest";
-import { StationSnapshotFactory } from "../../test/factories/index.js";
 import {
     putDocument,
     setUpTestApi,
@@ -13,7 +13,17 @@ let base: string;
 
 const token = "local-station-authoring-test";
 
-const snapshot = StationSnapshotFactory.build();
+const firstSong = SongFactory.build({ definition: { layers: [] } });
+
+const secondSong = SongFactory.build({
+    definition: { layers: [] },
+    id: "song00000000002",
+});
+
+const snapshot = StationSnapshotFactory.build({
+    playlist: { songIds: [firstSong.id, secondSong.id, firstSong.id] },
+    songs: [firstSong, secondSong],
+});
 
 const playlist: Playlist = { ...snapshot.playlist, id: "playlist0000002" };
 
