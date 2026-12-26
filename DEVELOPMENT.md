@@ -1,4 +1,3 @@
-
 ## Run locally
 
 Use the Node version in [.nvmrc](.nvmrc) and install Docker with Compose. Run these commands from the repo root.
@@ -40,4 +39,3 @@ npx beets generate-songs --station boombap
 The first command creates demo samples. To use your own audio, skip it and set `SAMPLES_SOURCE_DIR` in `packages/scripts/.env.local` to a library organized as `<station>/<ambience|chops|drums|loops|one-shots>/…`. Upload removes samples missing from the prepared library unless a saved song uses them.
 
 In [the song editor](http://localhost:5173/admin/songs/new), use **Import JSON** to paste a generated file from `packages/scripts/tmp/songs/`, then save. In [Stations](http://localhost:5173/admin/stations), create a station with the slug `boombap`, add the song and save. Restart the API and reload the homepage.
-
