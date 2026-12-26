@@ -7,13 +7,6 @@ import { PatternEngine } from "../pattern-engine.ts";
 import { SamplePools } from "../sample-pools.ts";
 import { TICKS_PER_STEP } from "./layer-context.ts";
 
-type FxPlacement = {
-    measure: number;
-    sampleId: string;
-    step: number;
-    velocity: number;
-};
-
 const FX_SALT = 67;
 
 const OFF_STEPS = [2, 4, 6, 7, 8, 10, 12, 14];
@@ -22,10 +15,10 @@ class Fx {
     static compose(
         options: LayerOptions<NonNullable<StationConfig["layers"]["fx"]>>
     ): SampleTrigger[] {
+        const triggers: SampleTrigger[] = [];
         const { context, layer, library, sections, startMeasure, station } =
             options;
         const pool = SamplePools.fx(library, station);
-        const hits: FxPlacement[] = [];
 
         if (isEmpty(pool)) {
             return [];
@@ -40,10 +33,14 @@ class Fx {
                 return;
             }
 
-            hits.push({
-                measure,
+            triggers.push({
+                layer: "fx",
+                offset: 0,
                 sampleId: sample.id,
-                step,
+                time: PatternEngine.tickToTransportTime(
+                    step * TICKS_PER_STEP,
+                    startMeasure + measure
+                ),
                 velocity: (layer.volume ?? 1) * (0.75 + random.next() * 0.25),
             });
         };
@@ -67,16 +64,7 @@ class Fx {
             }
         }
 
-        return hits.map((hit) => ({
-            layer: "fx",
-            offset: 0,
-            sampleId: hit.sampleId,
-            time: PatternEngine.tickToTransportTime(
-                hit.step * TICKS_PER_STEP,
-                startMeasure + hit.measure
-            ),
-            velocity: hit.velocity,
-        }));
+        return triggers;
     }
 }
 

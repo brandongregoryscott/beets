@@ -7,7 +7,10 @@ import { describe, afterEach, beforeEach, expect, it } from "vitest";
 import type { CreateSongError } from "./song-service.js";
 import { MockSongService } from "../../test/mocks/index.js";
 import { createControllerTestApp } from "../../test/support/create-controller-test-app.js";
-import { listeningUrl } from "../../test/support/start-test-app.js";
+import {
+    closeServer,
+    listeningUrl,
+} from "../../test/support/start-test-app.js";
 import { SongController } from "./song-controller.js";
 import { SongService } from "./song-service.js";
 
@@ -33,13 +36,7 @@ describe("SongController", () => {
 
     afterEach(async () => {
         await runtime?.stop();
-        server.closeAllConnections();
-
-        await new Promise<void>((resolve, reject) => {
-            server.close((error) =>
-                error != null ? reject(error) : resolve()
-            );
-        });
+        await closeServer(server);
     });
 
     function upsert(

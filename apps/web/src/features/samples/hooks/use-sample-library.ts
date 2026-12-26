@@ -10,7 +10,7 @@ function useSampleLibrary() {
     });
 
     return {
-        error: error == null ? undefined : String(error),
+        error: error?.message,
         isLoading,
         samples: data ?? [],
     };

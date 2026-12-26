@@ -33,7 +33,7 @@ class Drums {
         const profile = DrumProfiles.forGenre(layer.genre);
 
         if (profile == null) {
-            return triggers;
+            return [];
         }
 
         const banked = SamplePools.drumRoles(library, station.id);

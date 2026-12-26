@@ -10,7 +10,6 @@ import { SampleSlices } from "./sample-slices";
 
 type SampleCorrectionEditorProps = {
     loadingId?: string;
-    onDrone: (sample: PreparedSample, key: string, mode: string) => void;
     onPlay: (sample: PreparedSample, options: AuditionOptions) => void;
     onStop: () => void;
     onToggle: (sample: PreparedSample) => void;
@@ -23,8 +22,7 @@ type Correction = { id: string; key: string; mode: string };
 const MODES = ["major", "minor"];
 
 function SampleCorrectionEditor(props: SampleCorrectionEditorProps) {
-    const { loadingId, onDrone, onPlay, onStop, onToggle, playingId, sample } =
-        props;
+    const { loadingId, onPlay, onStop, onToggle, playingId, sample } = props;
 
     // Preserve the last correction, but apply it only to the sample it belongs to.
     const [correction, setCorrection] = useState<Correction>();
@@ -39,7 +37,7 @@ function SampleCorrectionEditor(props: SampleCorrectionEditorProps) {
     }
 
     function handleDrone() {
-        onDrone(sample, droneKey, droneMode);
+        onPlay(sample, { drone: { key: droneKey, mode: droneMode } });
     }
 
     function handleKeySelect(key: string) {

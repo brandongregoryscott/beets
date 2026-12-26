@@ -39,21 +39,21 @@ class SampleController {
         @Res() response: Response
     ): Promise<void> {
         const id = request.params.sampleId;
-        const controller = new AbortController();
-        const timeout = new AbortController();
-        let deadline: ReturnType<typeof setTimeout> | undefined;
+        const disconnect = new AbortController();
+        const headerTimeout = new AbortController();
+        let headerTimer: ReturnType<typeof setTimeout> | undefined;
 
-        const cancel = () => controller.abort();
+        const cancel = () => disconnect.abort();
 
         response.once("close", cancel);
 
         try {
             const result = await this.service.getAudioUrl(
                 id,
-                controller.signal
+                disconnect.signal
             );
 
-            if (controller.signal.aborted) {
+            if (disconnect.signal.aborted) {
                 return;
             }
 
@@ -76,9 +76,9 @@ class SampleController {
             }
 
             // Limits the wait for headers only; slow downloads may take longer.
-            deadline = setTimeout(
+            headerTimer = setTimeout(
                 () =>
-                    timeout.abort(
+                    headerTimeout.abort(
                         new DOMException(
                             "Sample audio timed out",
                             "TimeoutError"
@@ -90,10 +90,13 @@ class SampleController {
             const upstream = await fetch(url, {
                 headers,
                 method: request.method === "HEAD" ? "HEAD" : "GET",
-                signal: AbortSignal.any([controller.signal, timeout.signal]),
+                signal: AbortSignal.any([
+                    disconnect.signal,
+                    headerTimeout.signal,
+                ]),
             });
 
-            clearTimeout(deadline);
+            clearTimeout(headerTimer);
 
             if (![200, 206, 304, 416].includes(upstream.status)) {
                 await upstream.body?.cancel();
@@ -134,7 +137,7 @@ class SampleController {
 
             await pipeline(Readable.fromWeb(body), response);
         } catch (error) {
-            if (controller.signal.aborted) {
+            if (disconnect.signal.aborted) {
                 return;
             }
 
@@ -159,7 +162,7 @@ class SampleController {
 
             throw error;
         } finally {
-            clearTimeout(deadline);
+            clearTimeout(headerTimer);
             response.off("close", cancel);
         }
     }

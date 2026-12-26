@@ -23,9 +23,7 @@ async function createControllerTestApp(
                 ...providers,
                 {
                     provide: APPLICATION_SETTINGS,
-                    useValue: {
-                        ...options,
-                    },
+                    useValue: options,
                 },
             ],
         },

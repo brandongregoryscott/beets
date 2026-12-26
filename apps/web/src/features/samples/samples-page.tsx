@@ -13,7 +13,6 @@ function SamplesPage() {
     const audition = useAudition();
     const [selected, setSelected] = useState<PreparedSample>();
     const handleToggle = audition.toggle;
-    const handleDrone = audition.playAgainstDrone;
     const handlePlay = audition.play;
     const handleStop = audition.stop;
     const showSamples = error == null && !isLoading;
@@ -47,7 +46,6 @@ function SamplesPage() {
                     {selected != null && (
                         <SampleCorrectionEditor
                             loadingId={audition.loadingId}
-                            onDrone={handleDrone}
                             onPlay={handlePlay}
                             onStop={handleStop}
                             onToggle={handleToggle}

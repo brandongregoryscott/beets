@@ -69,7 +69,7 @@ describe("useSampleLibrary", () => {
         const hook = await mount();
 
         await settle(() => expect(hook.current.isLoading).toBe(false));
-        expect(hook.current.error).toContain(error.error);
+        expect(hook.current.error).toBe(error.error);
         expect(hook.current.samples).toEqual([]);
     });
 });
