@@ -1,4 +1,3 @@
-import type { Server } from "node:http";
 import { createServer, request as forward } from "node:http";
 import {
     describe,
@@ -18,7 +17,7 @@ import {
     OpenStreams,
     serverEnvironment,
 } from "../support/server-environment.js";
-import { listeningUrl } from "../support/start-test-app.js";
+import { closeServer, listeningUrl } from "../support/start-test-app.js";
 
 let fixture: Awaited<ReturnType<typeof startPocketBase>>;
 
@@ -92,11 +91,6 @@ describe("ApiServer", () => {
             runtime,
             url: `http://127.0.0.1:${result.value.port}`,
         };
-    }
-
-    async function closeHttp(server: Server) {
-        server.closeAllConnections();
-        await new Promise<void>((resolve) => server.close(() => resolve()));
     }
 
     it("serves liveness, readiness and CORS, limiting only feedback POSTs across routes", async () => {
@@ -374,7 +368,7 @@ describe("ApiServer", () => {
             expect(result.isErr && result.error.kind).toBe("startup-failed");
             expect(runtime.isReady).toBe(false);
         } finally {
-            await closeHttp(hanging);
+            await closeServer(hanging);
         }
     });
 
@@ -444,7 +438,7 @@ describe("ApiServer", () => {
         const url = await listeningUrl(proxy);
 
         return {
-            close: () => closeHttp(proxy),
+            close: () => closeServer(proxy),
             committed: saved,
             count: () => count,
             release,
@@ -562,7 +556,7 @@ describe("ApiServer", () => {
             expect(logs.join("")).not.toContain('"event":"listening"');
             expect((await runtime.start()).isErr).toBe(true);
         } finally {
-            await closeHttp(hanging);
+            await closeServer(hanging);
         }
     });
 
@@ -610,7 +604,7 @@ describe("ApiServer", () => {
                 expect(runtime.isReady).toBe(false);
                 await runtime.stop();
             } finally {
-                await closeHttp(occupied);
+                await closeServer(occupied);
             }
         }
     );
