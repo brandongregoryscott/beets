@@ -1,5 +1,5 @@
 import type { CompiledTrigger, SampleTrigger } from "@beets/common";
-import { compileTrack } from "@beets/common";
+import { TrackCompiler } from "@beets/common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TriggerEngine } from "@/audio/trigger-engine";
 import { TrackFactory } from "@/test/factories";
@@ -261,6 +261,6 @@ function triggerFor(overrides: Partial<SampleTrigger>): CompiledTrigger {
         ...overrides,
     };
 
-    return compileTrack(TrackFactory.build({ triggers: [trigger] }))
+    return TrackCompiler.compile(TrackFactory.build({ triggers: [trigger] }))
         .triggers[0];
 }
