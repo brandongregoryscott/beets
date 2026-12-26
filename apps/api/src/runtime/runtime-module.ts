@@ -18,7 +18,7 @@ class RuntimeModule {
             providers: [
                 { provide: PocketBase, useValue: client },
                 { provide: APPLICATION_SETTINGS, useValue: settings },
-                { provide: ApiMetrics, useFactory: () => new ApiMetrics() },
+                ApiMetrics,
             ],
         };
     }

@@ -1,14 +1,19 @@
 import type { Sample } from "@beets/common";
 import Task from "true-myth/task";
 import { vi } from "vitest";
-import type { ISampleService } from "../../src/samples/sample-service.js";
+import { SampleService } from "../../src/samples/sample-service.js";
+import { MockSampleStore } from "./mock-sample-store.js";
 
-class MockSampleService implements ISampleService {
-    getAudioUrl = vi.fn<ISampleService["getAudioUrl"]>();
+class MockSampleService extends SampleService {
+    override getAudioUrl = vi.fn<SampleService["getAudioUrl"]>();
 
-    list = vi
-        .fn<ISampleService["list"]>()
+    override list = vi
+        .fn<SampleService["list"]>()
         .mockImplementation(() => Task.resolve<Sample[]>([]));
+
+    constructor() {
+        super(new MockSampleStore());
+    }
 }
 
 export { MockSampleService };

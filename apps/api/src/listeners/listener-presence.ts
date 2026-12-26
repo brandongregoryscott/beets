@@ -1,13 +1,8 @@
 import type { ListenerCount } from "@beets/common";
 
-interface IListenerPresence {
-    count(station?: string): ListenerCount;
-    join(station: string, sink: ListenerSink): () => void;
-}
-
 type ListenerSink = (count: ListenerCount) => void;
 
-class ListenerPresence implements IListenerPresence {
+class ListenerPresence {
     #stations = new Map<string, Set<ListenerSink>>();
 
     count(station?: string): ListenerCount {
@@ -55,4 +50,3 @@ class ListenerPresence implements IListenerPresence {
 }
 
 export { ListenerPresence };
-export type { IListenerPresence };

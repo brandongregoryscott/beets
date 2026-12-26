@@ -10,10 +10,7 @@ import {
     Post,
 } from "@nestjs/common";
 import type { ErrorResponses } from "../controllers/controller-result.js";
-import type {
-    ISongStatsService,
-    SongStatsError,
-} from "./song-stats-service.js";
+import type { SongStatsError } from "./song-stats-service.js";
 import { ControllerResult } from "../controllers/controller-result.js";
 import { SongStatsService } from "./song-stats-service.js";
 
@@ -29,9 +26,7 @@ const SONG_STATS_ERRORS = {
 
 @Controller()
 class SongStatsController {
-    constructor(
-        @Inject(SongStatsService) readonly service: ISongStatsService
-    ) {}
+    constructor(@Inject(SongStatsService) readonly service: SongStatsService) {}
 
     @Post(ApiRoutes.songStatsFeedbackRoute("dislike"))
     @HttpCode(200)

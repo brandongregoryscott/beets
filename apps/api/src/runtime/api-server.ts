@@ -189,7 +189,7 @@ class ApiServer {
         this.#runtime = runtime;
         this.#abort.signal.throwIfAborted();
         this.#server = runtime.nest.getHttpServer();
-        this.#metricsServer = createServer(runtime.services.metrics.app);
+        this.#metricsServer = createServer(runtime.metrics.app);
 
         for (const server of [this.#server, this.#metricsServer]) {
             server.on("request", (_request, response) => {

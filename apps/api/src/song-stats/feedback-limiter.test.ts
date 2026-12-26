@@ -39,7 +39,7 @@ describe("FeedbackLimiter", () => {
         now += 60_000;
         hit("2001:db8::1");
         expect(next).toHaveBeenCalledTimes(5);
-        limiter.stop();
+        limiter.onModuleDestroy();
         expect(vi.getTimerCount()).toBe(0);
     });
 });

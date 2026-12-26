@@ -1,3 +1,4 @@
+import type { OnModuleDestroy } from "@nestjs/common";
 import type { Request, Response, NextFunction } from "express";
 import ipaddr from "ipaddr.js";
 import type { FeedbackPolicy } from "./feedback-policy.js";
@@ -5,7 +6,7 @@ import type { FeedbackPolicy } from "./feedback-policy.js";
 type Window = { remaining: number; resetAt: number };
 
 /** Per-client fixed window. */
-class FeedbackLimiter {
+class FeedbackLimiter implements OnModuleDestroy {
     handle = (
         request: Request,
         response: Response,
@@ -65,7 +66,7 @@ class FeedbackLimiter {
         readonly now = () => Date.now()
     ) {}
 
-    stop(): void {
+    onModuleDestroy(): void {
         clearInterval(this.#cleanup);
         this.#cleanup = undefined;
         this.#clients.clear();

@@ -1,22 +1,17 @@
 import type { Sample } from "@beets/common";
 import { SongDocument } from "@beets/common";
+import { Inject, Injectable } from "@nestjs/common";
 import Task from "true-myth/task";
-import type { ISampleStore, SampleStorageError } from "./sample-store.js";
-
-interface ISampleService {
-    getAudioUrl(
-        id: unknown,
-        signal: AbortSignal
-    ): Task<string, GetSampleAudioError>;
-    list(): Task<Sample[], ListSamplesError>;
-}
+import type { SampleStorageError } from "./sample-store.js";
+import { SampleStore } from "./sample-store.js";
 
 type ListSamplesError = SampleStorageError;
 
 type GetSampleAudioError = { kind: "invalid-sample-id" } | SampleStorageError;
 
-class SampleService implements ISampleService {
-    constructor(readonly store: ISampleStore) {}
+@Injectable()
+class SampleService {
+    constructor(@Inject(SampleStore) readonly store: SampleStore) {}
 
     getAudioUrl(
         id: unknown,
@@ -33,4 +28,4 @@ class SampleService implements ISampleService {
 }
 
 export { SampleService };
-export type { GetSampleAudioError, ISampleService, ListSamplesError };
+export type { GetSampleAudioError, ListSamplesError };

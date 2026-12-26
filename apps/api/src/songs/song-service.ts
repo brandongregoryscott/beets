@@ -1,27 +1,14 @@
 import type { Song } from "@beets/common";
 import type Result from "true-myth/result";
 import { SongDocument } from "@beets/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { isEmpty } from "lodash-es";
 import { err, ok } from "true-myth/result";
 import Task, { fromResult } from "true-myth/task";
-import type {
-    ISampleStore,
-    SampleStorageError,
-} from "../samples/sample-store.js";
-import type {
-    CreateSongResult,
-    ISongStore,
-    SongStorageError,
-} from "./song-store.js";
-
-interface ISongService {
-    get(id: unknown): Task<Song, GetSongError>;
-    list(): Task<Song[], ListSongsError>;
-    upsert(
-        id: unknown,
-        input: unknown
-    ): Task<CreateSongResult, CreateSongError>;
-}
+import type { SampleStorageError } from "../samples/sample-store.js";
+import type { CreateSongResult, SongStorageError } from "./song-store.js";
+import { SampleStore } from "../samples/sample-store.js";
+import { SongStore } from "./song-store.js";
 
 type CreateSongError =
     SampleStorageError | SongStorageError | SongValidationError;
@@ -32,10 +19,11 @@ type ListSongsError = SongStorageError;
 
 type SongValidationError = { kind: "invalid-song"; message: string };
 
-class SongService implements ISongService {
+@Injectable()
+class SongService {
     constructor(
-        readonly store: ISongStore,
-        readonly samples: ISampleStore
+        @Inject(SongStore) readonly store: SongStore,
+        @Inject(SampleStore) readonly samples: SampleStore
     ) {}
 
     get(id: unknown): Task<Song, GetSongError> {
@@ -113,4 +101,4 @@ class SongService implements ISongService {
 }
 
 export { SongService };
-export type { CreateSongError, GetSongError, ISongService, ListSongsError };
+export type { CreateSongError, GetSongError, ListSongsError };

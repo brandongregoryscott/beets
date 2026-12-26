@@ -8,7 +8,6 @@ import { pipeline } from "node:stream/promises";
 import type { ErrorResponses } from "../controllers/controller-result.js";
 import type {
     GetSampleAudioError,
-    ISampleService,
     ListSamplesError,
 } from "./sample-service.js";
 import { ControllerResult } from "../controllers/controller-result.js";
@@ -32,7 +31,7 @@ const UPSTREAM_RESPONSE_TIMEOUT_MS = 60_000;
 
 @Controller()
 class SampleController {
-    constructor(@Inject(SampleService) readonly service: ISampleService) {}
+    constructor(@Inject(SampleService) readonly service: SampleService) {}
 
     @Get(ApiRoutes.SampleAudio)
     async getAudio(

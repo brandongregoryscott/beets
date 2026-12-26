@@ -13,7 +13,6 @@ import {
 } from "@nestjs/common";
 import type { ErrorResponses } from "../controllers/controller-result.js";
 import type {
-    ISongService,
     CreateSongError,
     GetSongError,
     ListSongsError,
@@ -35,7 +34,7 @@ const SONG_ERRORS = {
 
 @Controller()
 class SongController {
-    constructor(@Inject(SongService) readonly service: ISongService) {}
+    constructor(@Inject(SongService) readonly service: SongService) {}
 
     @Get(ApiRoutes.Song)
     @Header("Cache-Control", "no-store")

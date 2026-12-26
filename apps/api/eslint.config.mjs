@@ -47,6 +47,7 @@ const config = defineConfig([
                     patterns: [
                         {
                             group: ["@nestjs/*"],
+                            allowImportNames: ["Inject", "Injectable"],
                             message:
                                 "Keep Nest wiring in domain modules and controllers.",
                         },
@@ -54,12 +55,6 @@ const config = defineConfig([
                             group: ["**/*-controller.js", "**/storage/**"],
                             message:
                                 "Services own application rules, independent of HTTP and SDK access.",
-                        },
-                        {
-                            group: ["**/*-store.js"],
-                            allowTypeImports: true,
-                            message:
-                                "Inject store interfaces; construct implementations in domain Nest modules.",
                         },
                     ],
                 },
@@ -75,6 +70,7 @@ const config = defineConfig([
                     patterns: [
                         {
                             group: ["@nestjs/*"],
+                            allowImportNames: ["Inject", "Injectable"],
                             message:
                                 "Keep Nest wiring in domain modules and controllers.",
                         },

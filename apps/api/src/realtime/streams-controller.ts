@@ -1,21 +1,20 @@
+import type { OnModuleDestroy } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { ApiEvents, ApiIdentifiers, ApiRoutes } from "@beets/common";
 import { Controller, Get, Inject, Req, Res } from "@nestjs/common";
-import type { IListenerPresence } from "../listeners/listener-presence.js";
-import type { ISongStatsEvents } from "./song-stats-events.js";
 import { ListenerPresence } from "../listeners/listener-presence.js";
 import { SongStatsEvents } from "./song-stats-events.js";
 import { SseConnection } from "./sse-connection.js";
 
 @Controller()
-class StreamsController {
+class StreamsController implements OnModuleDestroy {
     #connections = new Set<SseConnection>();
 
     #stopped = false;
 
     constructor(
-        @Inject(ListenerPresence) readonly presence: IListenerPresence,
-        @Inject(SongStatsEvents) readonly events: ISongStatsEvents
+        @Inject(ListenerPresence) readonly presence: ListenerPresence,
+        @Inject(SongStatsEvents) readonly events: SongStatsEvents
     ) {}
 
     @Get(ApiRoutes.ListenerCount)
@@ -37,7 +36,8 @@ class StreamsController {
         response.json(this.presence.count(station));
     }
 
-    stop(): void {
+    /** Open streams would otherwise keep the HTTP server from closing. */
+    onModuleDestroy(): void {
         this.#stopped = true;
 
         for (const connection of this.#connections) {

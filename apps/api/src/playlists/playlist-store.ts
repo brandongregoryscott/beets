@@ -1,17 +1,10 @@
 import type { Playlist } from "@beets/common";
-import type PocketBase from "pocketbase";
 import type Task from "true-myth/task";
 import { PlaylistDocument } from "@beets/common";
+import { Inject, Injectable } from "@nestjs/common";
+import PocketBase from "pocketbase";
 import type { StorageError } from "../storage/storage-request.js";
 import { StorageRequest } from "../storage/storage-request.js";
-
-interface IPlaylistStore {
-    get(id: string): Task<Playlist, PlaylistStorageError>;
-    list(): Task<Playlist[], PlaylistStorageError>;
-    upsert(
-        playlist: Playlist
-    ): Task<CreatePlaylistResult, PlaylistStorageError>;
-}
 
 type PlaylistStorageError = StorageError;
 
@@ -19,8 +12,9 @@ type CreatePlaylistResult = { created: boolean; playlist: Playlist };
 
 const PLAYLISTS_COLLECTION = "playlists";
 
-class PlaylistStore implements IPlaylistStore {
-    constructor(readonly client: PocketBase) {}
+@Injectable()
+class PlaylistStore {
+    constructor(@Inject(PocketBase) readonly client: PocketBase) {}
 
     get(id: string): Task<Playlist, PlaylistStorageError> {
         return StorageRequest.run(() =>
@@ -60,4 +54,4 @@ class PlaylistStore implements IPlaylistStore {
 }
 
 export { PlaylistStore };
-export type { CreatePlaylistResult, IPlaylistStore, PlaylistStorageError };
+export type { CreatePlaylistResult, PlaylistStorageError };

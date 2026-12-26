@@ -33,7 +33,7 @@ export function planValidation(
     if (
         selected.includes("@beets/api") ||
         changed(
-            /^(\.dockerignore|Dockerfile\.api|package-lock\.json|packages\/scripts\/src\/prepare-runtime\.ts|(apps|packages)\/[^/]+\/package\.json)$/
+            /^(\.dockerignore|Dockerfile\.api|package-lock\.json|(apps|packages)\/[^/]+\/package\.json)$/
         )
     ) {
         images.push("api");

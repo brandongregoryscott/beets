@@ -5,7 +5,7 @@ import { StreamsController } from "./streams-controller.js";
 
 @Module({
     controllers: [StreamsController],
-    exports: [ListenerPresence, SongStatsEvents],
+    exports: [SongStatsEvents],
     providers: [ListenerPresence, SongStatsEvents],
 })
 class RealtimeModule {}

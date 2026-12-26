@@ -13,7 +13,6 @@ import {
 } from "@nestjs/common";
 import type { ErrorResponses } from "../controllers/controller-result.js";
 import type {
-    IPlaylistService,
     CreatePlaylistError,
     ListPlaylistsError,
 } from "./playlist-service.js";
@@ -39,7 +38,7 @@ const CREATE_PLAYLIST_ERRORS = {
 
 @Controller()
 class PlaylistController {
-    constructor(@Inject(PlaylistService) readonly service: IPlaylistService) {}
+    constructor(@Inject(PlaylistService) readonly service: PlaylistService) {}
 
     @Get(ApiRoutes.Playlists)
     @Header("Cache-Control", "no-store")

@@ -1,11 +1,6 @@
-interface ISongStatsEvents {
-    invalidate(songId: string): void;
-    watch(songId: string, sink: SongStatsSink): () => void;
-}
-
 type SongStatsSink = () => void;
 
-class SongStatsEvents implements ISongStatsEvents {
+class SongStatsEvents {
     #pending = new Set<string>();
 
     #scheduled = false;
@@ -63,4 +58,3 @@ class SongStatsEvents implements ISongStatsEvents {
 }
 
 export { SongStatsEvents };
-export type { ISongStatsEvents };

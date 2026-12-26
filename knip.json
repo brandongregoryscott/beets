@@ -20,6 +20,7 @@
             ]
         },
         "apps/api": {
+            "entry": ["src/server.ts!"],
             "project": ["src/**/*.ts!"]
         },
         "apps/web": {
@@ -31,7 +32,7 @@
             "project": ["src/**/*.ts!", "!src/testing/**!"]
         },
         "packages/scripts": {
-            "entry": ["src/{cli/commands,prepare-runtime}.ts!"],
+            "entry": ["src/cli/commands.ts!"],
             "project": ["src/**/*.ts!", "!src/test/**!"]
         }
     }
