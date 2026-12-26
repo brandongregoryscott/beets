@@ -1,10 +1,5 @@
 import type { PreparedSample } from "@beets/common";
-import {
-    SampleDocument,
-    SongDocument,
-    SongPlayback,
-    compileTrack,
-} from "@beets/common";
+import { SampleDocument, SongDocument, TrackCompiler } from "@beets/common";
 import { PreparedSampleFactory } from "@beets/common/testing";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -27,14 +22,14 @@ describe("generateSong", () => {
             station: options.station,
         });
         const again = generateSong({ samples, seed, station: options.station });
-        const original = compileTrack(
+        const original = TrackCompiler.compile(
             Producer.produce({
                 library: generationLibrary(samples),
                 seed,
                 station: options.station,
             }).track
         );
-        const playback = SongPlayback.compile(generated);
+        const playback = TrackCompiler.compileSong(generated);
 
         expect(
             SongDocument.parse(JSON.parse(JSON.stringify(generated)))

@@ -1,5 +1,5 @@
 import type { Sample, Song, SongLayer, PreparedSample } from "@beets/common";
-import { SongDocument, compileTrack } from "@beets/common";
+import { SongDocument, TrackCompiler } from "@beets/common";
 import { isEmpty } from "lodash-es";
 import { randomBytes } from "node:crypto";
 import type { StationConfig, TrackSeed } from "../types/index.ts";
@@ -20,7 +20,7 @@ function generateSong(parameter: GenerateSongOptions): Song {
         seed,
         station,
     });
-    const compiled = compileTrack(track);
+    const compiled = TrackCompiler.compile(track);
     const byName = new Map(samples.map((sample) => [sample.name, sample.id]));
 
     const sampleId = (name: string): string => {
