@@ -182,6 +182,14 @@ describe("Bundle", () => {
         });
     });
 
+    it("accepts the committed demo content", async () => {
+        const demo = await Bundle.read(
+            resolve(import.meta.dirname, "../../demo")
+        );
+
+        expect(demo.stations.map(({ slug }) => slug)).toEqual(["boombap"]);
+    });
+
     describe("planImport", () => {
         it("preflights sample name collisions against different destination IDs", () => {
             const bundle = fixture();

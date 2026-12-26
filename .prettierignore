@@ -13,3 +13,4 @@ package-lock.json
 .agents/
 .aws/
 .github/workflows/*.generated.yml
+packages/scripts/demo/
