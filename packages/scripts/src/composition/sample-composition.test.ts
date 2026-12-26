@@ -262,6 +262,25 @@ describe("composeSamples", () => {
             expect(new Set(transposes).size).toBeGreaterThan(1);
         });
 
+        it.each([
+            { fallback: "D", pitch: "C", source: "the sample's own pitch" },
+            { fallback: "C", pitch: null, source: "the recipe's fallback" },
+        ])("measures bass transposes from $source", (options) => {
+            const { fallback, pitch } = options;
+            const id = "test/bass";
+            const result = compose(
+                stationWith({
+                    bass: { patterns: ["x---"], rootPitch: fallback },
+                }),
+                { [id]: sample({ group: "bass", id, pitch }) }
+            );
+
+            // Chord roots C, G, A, F in C major, measured from C.
+            expect(result.triggers.map(({ transpose }) => transpose)).toEqual([
+                0, 7, 9, 5,
+            ]);
+        });
+
         it("scatters fx one-shots across the track", () => {
             const result = compose(
                 stationWith({ fx: { onSection: 1, perBar: 1, volume: 0.8 } })
@@ -544,13 +563,20 @@ describe("composeSamples", () => {
             expect(times).toEqual(sortBy(times, barBeatValue));
         });
 
-        it("produces the same composition for the same seed", () => {
-            const station = stationWith({ drums: DRUMS });
+        it("makes the same choices whatever order the library is in", () => {
+            const station = stationWith({
+                ambience: { volume: 0.2 },
+                bass: { patterns: ["x---", "x-x-"] },
+                chops: { genre: "boombap" },
+                drums: DRUMS,
+                fx: { onSection: 1, perBar: 1 },
+                loops: {},
+            });
+            const reversed = Object.fromEntries(
+                Object.entries(LIBRARY).reverse()
+            );
 
-            const first = compose(station);
-            const second = compose(station);
-
-            expect(first).toEqual(second);
+            expect(compose(station, reversed)).toEqual(compose(station));
         });
     });
 });
@@ -561,13 +587,13 @@ function barBeatValue(time: string): number {
     return bars * 16 + beats * 4 + sixteenths;
 }
 
-function compose(station: StationConfig) {
+function compose(station: StationConfig, library = LIBRARY) {
     return SampleComposition.compose({
         bpm: 90,
         context: MusicTheory.resolve(
             TrackSeedFactory.build({ chords: [1, 5, 6, 4] })
         ),
-        library: LIBRARY,
+        library,
         startMeasure: 1,
         station,
         totalMeasures: 4,

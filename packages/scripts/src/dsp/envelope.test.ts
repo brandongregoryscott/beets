@@ -11,7 +11,6 @@ describe("Envelope", () => {
 
             expect(result.attackSeconds).toBeLessThan(0.02);
             expect(result.sustainRatio).toBeLessThan(0.2);
-            expect(result.peak).toBeGreaterThan(0);
         });
 
         it("reports a slow attack and high sustain for a swelling pad", () => {

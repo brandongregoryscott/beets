@@ -2,11 +2,10 @@ import type { PreparedSample } from "@beets/common";
 import { PreparedSampleFactory } from "@beets/common/testing";
 import type { StationConfig } from "../types/index.ts";
 import { MusicTheory } from "../composition/music-theory.ts";
-import { SampleComposition } from "../composition/sample-composition.ts";
 import { TrackSeedFactory } from "./factories/index.ts";
 
 class ProductionFixture {
-    static build(reverse: boolean) {
+    static build() {
         const context = MusicTheory.resolve(TrackSeedFactory.build());
         const station: StationConfig = {
             arrangement: { intro: 0, measures: { max: 8, min: 8 }, outro: 0 },
@@ -60,20 +59,10 @@ class ProductionFixture {
             }),
         ]);
         const library = Object.fromEntries(
-            (reverse ? entries.reverse() : entries).map((sample) => [
-                sample.id,
-                sample,
-            ])
+            entries.map((sample) => [sample.id, sample])
         );
-        const options = { context, library, station };
-        const played = SampleComposition.compose({
-            ...options,
-            bpm: 93,
-            startMeasure: 0,
-            totalMeasures: 8,
-        });
 
-        return { options, played };
+        return { context, library, station };
     }
 }
 

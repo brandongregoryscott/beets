@@ -64,4 +64,3 @@ class ArrangementUtils {
 }
 
 export { ArrangementUtils };
-export type { Arrangement };

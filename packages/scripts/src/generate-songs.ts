@@ -8,8 +8,8 @@ import {
     generationLibrary,
 } from "./composition/generate-song.ts";
 import { SeedGenerator } from "./composition/seed-generator.ts";
+import { StationRecipe } from "./composition/station-recipe.ts";
 import { readJsonFile } from "./utilities/read-json-file.ts";
-import { validStation } from "./utilities/valid-station.ts";
 
 class GenerateSongs extends Command {
     static override description =
@@ -76,7 +76,7 @@ class GenerateSongs extends Command {
                 import.meta.dirname,
                 `../config/stations/${flags.station}.json`
             ),
-            validStation
+            StationRecipe.parse
         );
 
         if (station.id !== flags.station) {

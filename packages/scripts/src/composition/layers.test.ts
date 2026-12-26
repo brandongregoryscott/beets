@@ -9,7 +9,7 @@ import { Fx } from "./layers/fx.ts";
 import { Loops } from "./layers/loops.ts";
 import { SectionPlan } from "./section-plan.ts";
 
-const { options } = ProductionFixture.build(false);
+const options = ProductionFixture.build();
 
 const input = freeze({
     ...options,
@@ -60,9 +60,9 @@ describe("Ambience, Bass, Chops, Drums, Fx, Loops", () => {
             const first = compose();
 
             expect(first).toEqual(compose());
-            expect(first?.triggers.length).toBeGreaterThan(0);
+            expect(first.length).toBeGreaterThan(0);
 
-            for (const trigger of first?.triggers ?? []) {
+            for (const trigger of first) {
                 expect(trigger.layer).toBe(layer);
 
                 const measure = Number(String(trigger.time).split(":")[0]);

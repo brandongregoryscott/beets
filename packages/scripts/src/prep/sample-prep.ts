@@ -9,12 +9,12 @@ import type { SamplePreparationResult } from "./sample-prep-cache.ts";
 import type { SourceFile } from "./source-tree.ts";
 import { Ffmpeg } from "../audio/ffmpeg.ts";
 import { Rubberband } from "../audio/rubberband.ts";
+import { StationRecipe } from "../composition/station-recipe.ts";
 import { BarFit } from "../dsp/bar-fit.ts";
 import { Chroma } from "../dsp/chroma.ts";
 import { Envelope } from "../dsp/envelope.ts";
 import { Onsets } from "../dsp/onsets.ts";
 import { readJsonFile } from "../utilities/read-json-file.ts";
-import { validStation } from "../utilities/valid-station.ts";
 import { AmbienceLevel } from "./ambience-level.ts";
 import { FilenameKey } from "./filename-key.ts";
 import { FilenameTempo } from "./filename-tempo.ts";
@@ -507,7 +507,7 @@ async function loadStations(
 
             try {
                 return [
-                    [name, await readJsonFile(path, validStation)],
+                    [name, await readJsonFile(path, StationRecipe.parse)],
                 ] as const;
             } catch (error) {
                 if ((error as NodeJS.ErrnoException).code === "ENOENT") {

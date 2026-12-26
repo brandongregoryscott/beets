@@ -1,8 +1,7 @@
 import type { SampleTrigger } from "@beets/common";
-import { isEmpty } from "lodash-es";
+import { isEmpty, sortBy } from "lodash-es";
 import type { DrumsLayer } from "../../types/index.ts";
-import type { DrumRow } from "../../types/production-preview.ts";
-import type { LayerOptions, LayerResult } from "./layer-context.ts";
+import type { LayerOptions } from "./layer-context.ts";
 import { SeededRandom } from "../../utilities/seeded-random.ts";
 import { DrumDynamics } from "../drum-dynamics.ts";
 import { DrumGenerator } from "../drum-generator.ts";
@@ -26,8 +25,7 @@ const DRUM_SALT = 13;
 const ROLE_SALT_STRIDE = 7;
 
 class Drums {
-    static compose(options: LayerOptions<DrumsLayer>): LayerResult<DrumRow[]> {
-        const preview: DrumRow[] = [];
+    static compose(options: LayerOptions<DrumsLayer>): SampleTrigger[] {
         const triggers: SampleTrigger[] = [];
         const { context, layer, library, sections, startMeasure, station } =
             options;
@@ -35,11 +33,12 @@ class Drums {
         const profile = DrumProfiles.forGenre(layer.genre);
 
         if (profile == null) {
-            return { preview, triggers };
+            return triggers;
         }
 
         const banked = SamplePools.drumRoles(library, station.id);
-        const roles = layer.roles ?? [...banked.keys()];
+        // Sorted because each role's seed depends on its position.
+        const roles = layer.roles ?? sortBy([...banked.keys()]);
         const playing = sections.filter((section) =>
             section.layers.includes("drums")
         );
@@ -76,13 +75,6 @@ class Drums {
                     steps: STEPS_PER_BAR,
                 }),
             ];
-
-            preview.push({
-                candidateCount: candidates.length,
-                pattern: patterns[0],
-                role,
-                sampleId: sample.id,
-            });
 
             const fill = DrumGenerator.generateFill({
                 profile: roleProfile,
@@ -122,7 +114,7 @@ class Drums {
             });
         });
 
-        return { preview, triggers };
+        return triggers;
     }
 }
 

@@ -1,8 +1,9 @@
-import type { PreparedSample } from "@beets/common";
+import type { PreparedSample, Track } from "@beets/common";
+import { SongDocument } from "@beets/common";
 import { clamp } from "lodash-es";
 import type { StationConfig, TrackSeed } from "../types/index.ts";
-import { ArrangementUtils } from "./arrangement.ts";
-import { buildTrack } from "./build-track.ts";
+import { CoreUtils } from "../utilities/core-utils.ts";
+import { ArrangementUtils } from "./arrangement-utils.ts";
 import { MusicTheory } from "./music-theory.ts";
 import { SampleComposition } from "./sample-composition.ts";
 
@@ -33,21 +34,20 @@ class Producer {
             totalMeasures: arrangement.mainLength,
         });
 
-        const track = buildTrack({
-            arrangement,
+        const hash = CoreUtils.hashString(seed.id);
+        const track: Track = {
+            ...composition,
             bpm,
-            composition,
-            seed,
-            station,
-            theoryContext,
-        });
-
-        return {
-            arrangement,
-            context: theoryContext,
-            preview: composition.preview,
-            track,
+            fadeOutDuration: station.fadeOutDuration,
+            id: seed.id,
+            key: theoryContext.tonic,
+            mode: theoryContext.mode,
+            numMeasures: arrangement.numMeasures,
+            swing: station.layers.drums?.swing ?? 0,
+            title: SongDocument.generateTitle(() => CoreUtils.random(hash)),
         };
+
+        return { arrangement, track };
     }
 }
 

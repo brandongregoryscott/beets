@@ -1,5 +1,4 @@
 import type { PreparedSample } from "./prepared-sample.js";
-import type { ResolvedSamples } from "./resolved-samples.js";
 import type { SampleTrigger } from "./sample-trigger.js";
 
 /** A sample looped freely underneath the whole track. */
@@ -38,12 +37,6 @@ type Track = {
 
     /** Every sample this track needs loaded before it can play */
     sampleIds: string[];
-
-    /** Which sample each layer resolved to, for display and provenance. */
-    samples: ResolvedSamples;
-
-    /** Station that generated this track */
-    stationId: string;
 
     /** Sixteenth-note swing from 0 to 1, resolved during compilation. */
     swing: number;

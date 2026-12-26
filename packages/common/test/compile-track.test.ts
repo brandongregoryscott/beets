@@ -13,8 +13,6 @@ const trackFactory = {
             mode: "major",
             numMeasures: 4,
             sampleIds: [],
-            samples: {},
-            stationId: "test",
             swing: 0,
             title: "Test",
             triggers: [],
@@ -59,7 +57,6 @@ describe("compileTrack", () => {
             ambience: [{ sampleId: "bed", volume: 0.1 }],
             bpm: 60,
             sampleIds: ["shared", "bed"],
-            samples: { bass: "shared" },
             swing: 0.5,
             triggers: [...bass, ...drums],
         });

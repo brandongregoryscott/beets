@@ -2,9 +2,9 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, afterEach, expect, it } from "vitest";
+import { StationRecipe } from "../composition/station-recipe.ts";
 import { recipeFixture } from "../test/recipe-fixture.ts";
 import { readJsonFile } from "./read-json-file.ts";
-import { validStation } from "./valid-station.ts";
 
 const directories: string[] = [];
 
@@ -31,34 +31,41 @@ describe("readJsonFile", () => {
         const station = recipeFixture();
 
         await expect(
-            readJsonFile(await document(JSON.stringify(station)), validStation)
+            readJsonFile(
+                await document(JSON.stringify(station)),
+                StationRecipe.parse
+            )
         ).resolves.toEqual(station);
     });
 
     it("identifies malformed JSON by its source path", async () => {
         const path = await document("{broken");
 
-        await expect(readJsonFile(path, validStation)).rejects.toMatchObject({
+        await expect(
+            readJsonFile(path, StationRecipe.parse)
+        ).rejects.toMatchObject({
             cause: expect.any(SyntaxError),
             message: `Invalid JSON in ${path}`,
         });
     });
 
     it.each([null, [], { id: "test" }])(
-        "rejects incomplete station shape %j",
+        "says what is wrong with %j",
         async (value) => {
             const path = await document(JSON.stringify(value));
 
-            await expect(readJsonFile(path, validStation)).rejects.toThrow(
-                `Invalid document shape in ${path}`
-            );
+            await expect(
+                readJsonFile(path, StationRecipe.parse)
+            ).rejects.toThrow(`Invalid ${path}: recipe`);
         }
     );
 
     it("preserves filesystem errors and their path", async () => {
         const path = `${await document("{}")}missing`;
 
-        await expect(readJsonFile(path, validStation)).rejects.toMatchObject({
+        await expect(
+            readJsonFile(path, StationRecipe.parse)
+        ).rejects.toMatchObject({
             code: "ENOENT",
             path,
         });

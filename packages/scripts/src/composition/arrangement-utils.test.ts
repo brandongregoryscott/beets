@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StationArrangement, StationConfig } from "../types/index.ts";
 import { TrackSeedFactory } from "../test/factories/index.ts";
-import { ArrangementUtils } from "./arrangement.ts";
+import { ArrangementUtils } from "./arrangement-utils.ts";
 import { MusicTheory } from "./music-theory.ts";
 import { Producer } from "./producer.ts";
 

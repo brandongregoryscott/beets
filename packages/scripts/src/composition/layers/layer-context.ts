@@ -1,4 +1,4 @@
-import type { PreparedSample, SampleTrigger } from "@beets/common";
+import type { PreparedSample } from "@beets/common";
 import type { StationConfig } from "../../types/index.ts";
 import type { TheoryContext } from "../music-theory.ts";
 import type { Section } from "../section-plan.ts";
@@ -11,11 +11,6 @@ type LayerOptions<TLayer> = {
     sections: Section[];
     startMeasure: number;
     station: StationConfig;
-};
-
-type LayerResult<TDescription> = {
-    preview: TDescription;
-    triggers: SampleTrigger[];
 };
 
 /** One bar of sixteenths; the unit generated patterns cover. */
@@ -43,4 +38,4 @@ function eachBar(
 
 // eslint-disable-next-line collation/export-matches-filename
 export { eachBar, STEPS_PER_BAR, TICKS_PER_STEP };
-export type { LayerOptions, LayerResult };
+export type { LayerOptions };
