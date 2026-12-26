@@ -21,21 +21,30 @@ Open [localhost:5656](http://localhost:5656). Stop PocketBase with `npm run db:s
 
 ## Add music
 
-The database starts empty. Run these commands in a second terminal from the repo root.
+The database starts empty. Load the demo station from the repo root in a second terminal.
+
+```sh
+# Copy the sample config and set the PocketBase credentials from earlier
+cp packages/scripts/.env.sample packages/scripts/.env.local
+
+npx beets import-content --url http://127.0.0.1:5658 --from packages/scripts/demo --apply
+```
+
+Restart the API and reload the homepage.
+
+### Use your own samples
+
+Set `SAMPLES_SOURCE_DIR` in `packages/scripts/.env.local` to a library organized as `<station>/<ambience|chops|drums|loops|one-shots>/…`, then run:
 
 ```sh
 # Ensure ffmpeg and rubberband are installed
 brew install ffmpeg rubberband
 
-# Copy the sample config and setup the PocketBase credentials from earlier
-cp packages/scripts/.env.sample packages/scripts/.env.local
-
-npx beets make-placeholder-kit
 npx beets prep-samples
 npx beets upload-samples
 npx beets generate-songs --station boombap
 ```
 
-The first command creates demo samples. To use your own audio, skip it and set `SAMPLES_SOURCE_DIR` in `packages/scripts/.env.local` to a library organized as `<station>/<ambience|chops|drums|loops|one-shots>/…`. Upload removes samples missing from the prepared library unless a saved song uses them.
+Upload removes samples missing from the prepared library unless a saved song uses them.
 
-In [the song editor](http://localhost:5656/admin/songs/new), use **Import JSON** to paste a generated file from `packages/scripts/tmp/songs/`, then save. In [Stations](http://localhost:5656/admin/stations), create a station with the slug `boombap`, add the song and save. Restart the API and reload the homepage.
+In [the song editor](http://localhost:5656/admin/songs/new), use **Import JSON** to paste a generated file from `packages/scripts/tmp/songs/`, then save. In [Stations](http://localhost:5656/admin/stations), add the song to a station and save. Restart the API and reload the homepage.
