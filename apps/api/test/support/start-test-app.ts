@@ -2,7 +2,7 @@ import type { Server } from "node:http";
 import type PocketBase from "pocketbase";
 import { isString } from "lodash-es";
 import { once } from "node:events";
-import type { AppOptions } from "../../src/runtime/application-settings.js";
+import type { ApplicationSettings } from "../../src/runtime/application-settings.js";
 import { createApp } from "../../src/app.js";
 
 type TestApp = Awaited<ReturnType<typeof startTestApp>>;
@@ -10,7 +10,7 @@ type TestApp = Awaited<ReturnType<typeof startTestApp>>;
 /** Serves the application on a free port; close() stops both. */
 async function startTestApp(
     client: PocketBase,
-    options: AppOptions = {},
+    options: ApplicationSettings = {},
     factory = createApp
 ) {
     const runtime = await factory(client, options);

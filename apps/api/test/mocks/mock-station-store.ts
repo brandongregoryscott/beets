@@ -1,22 +1,27 @@
 import { StationFactory } from "@beets/common/testing";
+import PocketBase from "pocketbase";
 import Task from "true-myth/task";
 import { vi } from "vitest";
-import type { IStationStore } from "../../src/stations/station-store.js";
+import { StationStore } from "../../src/stations/station-store.js";
 
-class MockStationStore implements IStationStore {
-    get = vi
-        .fn<IStationStore["get"]>()
+class MockStationStore extends StationStore {
+    override get = vi
+        .fn<StationStore["get"]>()
         .mockImplementation(() => Task.resolve(StationFactory.build()));
 
-    list = vi
-        .fn<IStationStore["list"]>()
+    override list = vi
+        .fn<StationStore["list"]>()
         .mockImplementation(() => Task.resolve([StationFactory.build()]));
 
-    upsert = vi
-        .fn<IStationStore["upsert"]>()
+    override upsert = vi
+        .fn<StationStore["upsert"]>()
         .mockImplementation((station) =>
             Task.resolve({ created: true, station })
         );
+
+    constructor() {
+        super(new PocketBase());
+    }
 }
 
 export { MockStationStore };

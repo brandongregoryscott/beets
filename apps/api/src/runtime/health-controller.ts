@@ -17,8 +17,7 @@ class HealthController {
 
     @Get(ApiRoutes.Ready)
     getReadiness(@Res() response: Response): void {
-        const ready =
-            !this.settings.isStopped() && (this.settings.isReady?.() ?? false);
+        const ready = this.settings.isReady?.() ?? false;
 
         response
             .set("Cache-Control", "no-store")

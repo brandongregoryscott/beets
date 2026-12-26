@@ -6,6 +6,7 @@
 !apps/
 !apps/api/
 !apps/api/package.json
+!apps/api/build.mjs
 !apps/api/tsconfig.json
 !apps/api/vitest.config.ts
 !apps/api/src/
@@ -19,8 +20,6 @@
 !packages/common/**
 !packages/scripts/
 !packages/scripts/package.json
-!packages/scripts/src/
-!packages/scripts/src/prepare-runtime.ts
 !packages/eslint-config/
 !packages/eslint-config/**
 !packages/typescript-config/

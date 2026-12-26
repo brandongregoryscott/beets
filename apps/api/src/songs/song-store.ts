@@ -1,17 +1,11 @@
 import type { Song } from "@beets/common";
-import type PocketBase from "pocketbase";
 import type { RecordModel } from "pocketbase";
 import { SongDocument } from "@beets/common";
+import { Inject, Injectable } from "@nestjs/common";
+import PocketBase from "pocketbase";
 import Task from "true-myth/task";
 import type { StorageError } from "../storage/storage-request.js";
 import { StorageRequest } from "../storage/storage-request.js";
-
-interface ISongStore {
-    get(id: string): Task<Song, SongStorageError>;
-    getMany(ids: readonly string[]): Task<Map<string, Song>, SongStorageError>;
-    list(): Task<Song[], SongStorageError>;
-    upsert(song: Song): Task<CreateSongResult, SongStorageError>;
-}
 
 type SongStorageError = { recordId?: string } & StorageError;
 
@@ -19,8 +13,9 @@ type CreateSongResult = { created: boolean; song: Song };
 
 const SONGS_COLLECTION = "songs";
 
-class SongStore implements ISongStore {
-    constructor(readonly client: PocketBase) {}
+@Injectable()
+class SongStore {
+    constructor(@Inject(PocketBase) readonly client: PocketBase) {}
 
     get(id: string): Task<Song, SongStorageError> {
         return StorageRequest.run(() =>
@@ -86,4 +81,4 @@ class SongStore implements ISongStore {
 }
 
 export { SongStore };
-export type { CreateSongResult, ISongStore, SongStorageError };
+export type { CreateSongResult, SongStorageError };

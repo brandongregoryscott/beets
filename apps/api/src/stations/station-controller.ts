@@ -13,7 +13,6 @@ import {
 } from "@nestjs/common";
 import type { ErrorResponses } from "../controllers/controller-result.js";
 import type {
-    IStationService,
     CreateStationError,
     GetStationError,
     ListStationsError,
@@ -49,7 +48,7 @@ const CREATE_STATION_ERRORS = {
 
 @Controller()
 class StationController {
-    constructor(@Inject(StationService) readonly service: IStationService) {}
+    constructor(@Inject(StationService) readonly service: StationService) {}
 
     @Get(ApiRoutes.Station)
     @Header("Cache-Control", "no-store")

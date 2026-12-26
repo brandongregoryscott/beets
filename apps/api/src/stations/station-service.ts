@@ -1,25 +1,16 @@
 import type { Station, StationPosition, StationSnapshot } from "@beets/common";
 import { ApiIdentifiers, SongDocument, StationDocument } from "@beets/common";
+import { Inject, Injectable } from "@nestjs/common";
 import Task from "true-myth/task";
-import type { IPlaylistStore } from "../playlists/playlist-store.js";
-import type { ISampleStore } from "../samples/sample-store.js";
-import type { ISongStore } from "../songs/song-store.js";
 import type {
     CreateStationResult,
-    IStationStore,
     StationStorageError,
 } from "./station-store.js";
+import { PlaylistStore } from "../playlists/playlist-store.js";
+import { SampleStore } from "../samples/sample-store.js";
+import { SongStore } from "../songs/song-store.js";
 import { StationClock } from "./station-clock.js";
-
-interface IStationService {
-    get(identifier: unknown): Task<StationSnapshot, GetStationError>;
-    getPosition(identifier: unknown): Task<StationPosition, GetStationError>;
-    list(): Task<Station[], ListStationsError>;
-    upsert(
-        id: unknown,
-        input: unknown
-    ): Task<CreateStationResult, CreateStationError>;
-}
+import { StationStore } from "./station-store.js";
 
 type ListStationsError = StationStorageError;
 
@@ -32,14 +23,15 @@ type CreateStationError =
     { kind: "invalid-station"; message: string } | StationStorageError;
 
 /** Owns the lifetime of a broadcast snapshot, independently of authoring writes. */
-class StationService implements IStationService {
+@Injectable()
+class StationService {
     #snapshots = new Map<string, Task<StationSnapshot, GetStationError>>();
 
     constructor(
-        readonly store: IStationStore,
-        readonly playlists: IPlaylistStore,
-        readonly songs: ISongStore,
-        readonly samples: ISampleStore,
+        @Inject(StationStore) readonly store: StationStore,
+        @Inject(PlaylistStore) readonly playlists: PlaylistStore,
+        @Inject(SongStore) readonly songs: SongStore,
+        @Inject(SampleStore) readonly samples: SampleStore,
         readonly now: () => number = Date.now
     ) {}
 
@@ -183,9 +175,4 @@ class StationService implements IStationService {
 }
 
 export { StationService };
-export type {
-    CreateStationError,
-    GetStationError,
-    IStationService,
-    ListStationsError,
-};
+export type { CreateStationError, GetStationError, ListStationsError };

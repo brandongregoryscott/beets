@@ -1,28 +1,20 @@
 import type { FeedbackAction, SongStats } from "@beets/common";
 import type Result from "true-myth/result";
 import { ApiIdentifiers } from "@beets/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { err, ok } from "true-myth/result";
 import Task from "true-myth/task";
-import type { ISongStatsEvents } from "../realtime/song-stats-events.js";
-import type {
-    ISongStatsStore,
-    SongStatsStorageError,
-} from "./song-stats-store.js";
-
-interface ISongStatsService {
-    get(input: unknown): Task<SongStats, SongStatsError>;
-    increment(
-        input: unknown,
-        action: FeedbackAction
-    ): Task<SongStats, SongStatsError>;
-}
+import type { SongStatsStorageError } from "./song-stats-store.js";
+import { SongStatsEvents } from "../realtime/song-stats-events.js";
+import { SongStatsStore } from "./song-stats-store.js";
 
 type SongStatsError = { kind: "invalid-song-id" } | SongStatsStorageError;
 
-class SongStatsService implements ISongStatsService {
+@Injectable()
+class SongStatsService {
     constructor(
-        readonly store: ISongStatsStore,
-        readonly events: ISongStatsEvents
+        @Inject(SongStatsStore) readonly store: SongStatsStore,
+        @Inject(SongStatsEvents) readonly events: SongStatsEvents
     ) {}
 
     get(input: unknown): Task<SongStats, SongStatsError> {
@@ -54,4 +46,4 @@ class SongStatsService implements ISongStatsService {
 }
 
 export { SongStatsService };
-export type { ISongStatsService, SongStatsError };
+export type { SongStatsError };

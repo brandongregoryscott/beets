@@ -1,22 +1,27 @@
 import { PlaylistFactory } from "@beets/common/testing";
+import PocketBase from "pocketbase";
 import Task from "true-myth/task";
 import { vi } from "vitest";
-import type { IPlaylistStore } from "../../src/playlists/playlist-store.js";
+import { PlaylistStore } from "../../src/playlists/playlist-store.js";
 
-class MockPlaylistStore implements IPlaylistStore {
-    get = vi
-        .fn<IPlaylistStore["get"]>()
+class MockPlaylistStore extends PlaylistStore {
+    override get = vi
+        .fn<PlaylistStore["get"]>()
         .mockImplementation(() => Task.resolve(PlaylistFactory.build()));
 
-    list = vi
-        .fn<IPlaylistStore["list"]>()
+    override list = vi
+        .fn<PlaylistStore["list"]>()
         .mockImplementation(() => Task.resolve([PlaylistFactory.build()]));
 
-    upsert = vi
-        .fn<IPlaylistStore["upsert"]>()
+    override upsert = vi
+        .fn<PlaylistStore["upsert"]>()
         .mockImplementation((playlist) =>
             Task.resolve({ created: true, playlist })
         );
+
+    constructor() {
+        super(new PocketBase());
+    }
 }
 
 export { MockPlaylistStore };

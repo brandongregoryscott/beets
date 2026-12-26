@@ -1,28 +1,33 @@
 import { SongFactory } from "@beets/common/testing";
+import PocketBase from "pocketbase";
 import Task from "true-myth/task";
 import { vi } from "vitest";
-import type { ISongStore } from "../../src/songs/song-store.js";
+import { SongStore } from "../../src/songs/song-store.js";
 
-class MockSongStore implements ISongStore {
-    get = vi
-        .fn<ISongStore["get"]>()
+class MockSongStore extends SongStore {
+    override get = vi
+        .fn<SongStore["get"]>()
         .mockImplementation(() => Task.resolve(SongFactory.build()));
 
-    getMany = vi
-        .fn<ISongStore["getMany"]>()
+    override getMany = vi
+        .fn<SongStore["getMany"]>()
         .mockImplementation((ids) =>
             Task.resolve(
                 new Map(ids.map((id) => [id, SongFactory.build({ id })]))
             )
         );
 
-    list = vi
-        .fn<ISongStore["list"]>()
+    override list = vi
+        .fn<SongStore["list"]>()
         .mockImplementation(() => Task.resolve([SongFactory.build()]));
 
-    upsert = vi
-        .fn<ISongStore["upsert"]>()
+    override upsert = vi
+        .fn<SongStore["upsert"]>()
         .mockImplementation((song) => Task.resolve({ created: true, song }));
+
+    constructor() {
+        super(new PocketBase());
+    }
 }
 
 export { MockSongStore };

@@ -1,10 +1,15 @@
+import PocketBase from "pocketbase";
 import { vi } from "vitest";
-import type { ISongStatsStore } from "../../src/song-stats/song-stats-store.js";
+import { SongStatsStore } from "../../src/song-stats/song-stats-store.js";
 
-class MockSongStatsStore implements ISongStatsStore {
-    get = vi.fn<ISongStatsStore["get"]>();
+class MockSongStatsStore extends SongStatsStore {
+    override get = vi.fn<SongStatsStore["get"]>();
 
-    increment = vi.fn<ISongStatsStore["increment"]>();
+    override increment = vi.fn<SongStatsStore["increment"]>();
+
+    constructor() {
+        super(new PocketBase());
+    }
 }
 
 export { MockSongStatsStore };

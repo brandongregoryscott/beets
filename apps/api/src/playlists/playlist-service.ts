@@ -1,31 +1,25 @@
 import type { Playlist } from "@beets/common";
 import { PlaylistDocument } from "@beets/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { uniq } from "lodash-es";
 import Task from "true-myth/task";
-import type { ISongStore } from "../songs/song-store.js";
 import type {
     CreatePlaylistResult,
-    IPlaylistStore,
     PlaylistStorageError,
 } from "./playlist-store.js";
-
-interface IPlaylistService {
-    list(): Task<Playlist[], ListPlaylistsError>;
-    upsert(
-        id: unknown,
-        input: unknown
-    ): Task<CreatePlaylistResult, CreatePlaylistError>;
-}
+import { SongStore } from "../songs/song-store.js";
+import { PlaylistStore } from "./playlist-store.js";
 
 type ListPlaylistsError = PlaylistStorageError;
 
 type CreatePlaylistError =
     { kind: "invalid-playlist"; message: string } | PlaylistStorageError;
 
-class PlaylistService implements IPlaylistService {
+@Injectable()
+class PlaylistService {
     constructor(
-        readonly store: IPlaylistStore,
-        readonly songs: ISongStore
+        @Inject(PlaylistStore) readonly store: PlaylistStore,
+        @Inject(SongStore) readonly songs: SongStore
     ) {}
 
     list(): Task<Playlist[], ListPlaylistsError> {
@@ -85,4 +79,4 @@ class PlaylistService implements IPlaylistService {
 }
 
 export { PlaylistService };
-export type { CreatePlaylistError, IPlaylistService, ListPlaylistsError };
+export type { CreatePlaylistError, ListPlaylistsError };

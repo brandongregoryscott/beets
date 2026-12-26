@@ -4,7 +4,7 @@ import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { ExpressAdapter } from "@nestjs/platform-express";
 import express from "express";
-import type { AppOptions } from "../../src/runtime/application-settings.js";
+import type { ApplicationSettings } from "../../src/runtime/application-settings.js";
 import { ControllerExceptionFilter } from "../../src/controllers/controller-exception-filter.js";
 import { APPLICATION_SETTINGS } from "../../src/runtime/application-settings.js";
 
@@ -12,7 +12,7 @@ import { APPLICATION_SETTINGS } from "../../src/runtime/application-settings.js"
 async function createControllerTestApp(
     controller: Type,
     providers: Provider[],
-    options: AppOptions = {}
+    options: ApplicationSettings = {}
 ) {
     const app = express();
     const nest = await NestFactory.create(
@@ -25,7 +25,6 @@ async function createControllerTestApp(
                     provide: APPLICATION_SETTINGS,
                     useValue: {
                         ...options,
-                        isStopped: () => false,
                     },
                 },
             ],

@@ -20,25 +20,14 @@ COPY packages/typescript-config/ packages/typescript-config/
 COPY pocketbase/test/ pocketbase/test/
 RUN npm run build:api
 
-# Install only the API's production dependency graph from the root lockfile.
-FROM dependencies AS production-dependencies
-COPY packages/scripts/src/prepare-runtime.ts packages/scripts/src/prepare-runtime.ts
-RUN node packages/scripts/src/prepare-runtime.ts /runtime
-WORKDIR /runtime
-RUN npm ci --omit=dev --ignore-scripts && npm prune --omit=dev --ignore-scripts \
-    && test ! -e node_modules/typescript && test ! -e node_modules/eslint && test ! -e node_modules/react
-
+# The build bundles every dependency, so nothing is installed here.
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 ARG SOURCE_VERSION=development
 LABEL org.opencontainers.image.revision=$SOURCE_VERSION
 ENV NODE_ENV=production APP_ENV=production APP_VERSION=$SOURCE_VERSION HOST=0.0.0.0 PORT=5657
 WORKDIR /app
-COPY --from=production-dependencies /runtime/node_modules/ node_modules/
-COPY --from=production-dependencies /runtime/package.json /runtime/package-lock.json ./
-COPY --from=production-dependencies /runtime/apps/api/package.json apps/api/package.json
+COPY --from=build /app/apps/api/package.json apps/api/package.json
 COPY --from=build /app/apps/api/dist/ apps/api/dist/
-COPY --from=production-dependencies /runtime/packages/common/package.json packages/common/package.json
-COPY --from=build /app/packages/common/dist/ packages/common/dist/
 USER node
 EXPOSE 5657
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

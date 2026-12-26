@@ -1,16 +1,11 @@
 import type { Station } from "@beets/common";
-import type PocketBase from "pocketbase";
 import type { RecordModel } from "pocketbase";
 import type Task from "true-myth/task";
 import { StationDocument } from "@beets/common";
+import { Inject, Injectable } from "@nestjs/common";
+import PocketBase from "pocketbase";
 import type { StorageError } from "../storage/storage-request.js";
 import { StorageRequest } from "../storage/storage-request.js";
-
-interface IStationStore {
-    get(identifier: string): Task<Station, StationStorageError>;
-    list(): Task<Station[], StationStorageError>;
-    upsert(station: Station): Task<CreateStationResult, StationStorageError>;
-}
 
 type StationStorageError = StorageError;
 
@@ -18,8 +13,9 @@ type CreateStationResult = { created: boolean; station: Station };
 
 const STATIONS_COLLECTION = "stations";
 
-class StationStore implements IStationStore {
-    constructor(readonly client: PocketBase) {}
+@Injectable()
+class StationStore {
+    constructor(@Inject(PocketBase) readonly client: PocketBase) {}
 
     get(identifier: string): Task<Station, StationStorageError> {
         return StorageRequest.run(() =>
@@ -75,4 +71,4 @@ class StationStore implements IStationStore {
 }
 
 export { StationStore };
-export type { CreateStationResult, IStationStore, StationStorageError };
+export type { CreateStationResult, StationStorageError };

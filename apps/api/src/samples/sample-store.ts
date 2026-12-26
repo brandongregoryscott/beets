@@ -1,25 +1,12 @@
 import type { Sample } from "@beets/common";
-import type PocketBase from "pocketbase";
 import type { RecordModel } from "pocketbase";
 import { ApiRoutes, SampleDocument } from "@beets/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { isEmpty, isNumber } from "lodash-es";
+import PocketBase from "pocketbase";
 import Task from "true-myth/task";
 import type { StorageError } from "../storage/storage-request.js";
 import { StorageRequest } from "../storage/storage-request.js";
-
-interface ISampleStore {
-    getAudioUrl(
-        id: string,
-        signal: AbortSignal
-    ): Task<string, SampleStorageError>;
-    getDurations(
-        ids: readonly string[]
-    ): Task<Map<string, number>, SampleStorageError>;
-    getMany(
-        ids: readonly string[]
-    ): Task<Map<string, Sample>, SampleStorageError>;
-    list(): Task<Sample[], SampleStorageError>;
-}
 
 type SampleStorageError = StorageError;
 
@@ -35,8 +22,9 @@ type SampleDurationRecord = {
 
 const SAMPLES_COLLECTION = "samples";
 
-class SampleStore implements ISampleStore {
-    constructor(readonly client: PocketBase) {}
+@Injectable()
+class SampleStore {
+    constructor(@Inject(PocketBase) readonly client: PocketBase) {}
 
     getAudioUrl(
         id: string,
@@ -135,4 +123,4 @@ class SampleStore implements ISampleStore {
 }
 
 export { SampleStore };
-export type { ISampleStore, SampleStorageError };
+export type { SampleStorageError };

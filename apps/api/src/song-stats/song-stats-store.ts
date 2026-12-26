@@ -1,17 +1,9 @@
 import type { FeedbackAction, SongStats } from "@beets/common";
-import type PocketBase from "pocketbase";
 import { Values } from "@beets/common";
-import { ClientResponseError } from "pocketbase";
+import { Inject, Injectable } from "@nestjs/common";
+import PocketBase, { ClientResponseError } from "pocketbase";
 import { err, ok } from "true-myth/result";
 import Task, { fromResult, tryOrElse } from "true-myth/task";
-
-interface ISongStatsStore {
-    get(songId: string): Task<SongStats, SongStatsStorageError>;
-    increment(
-        songId: string,
-        action: FeedbackAction
-    ): Task<SongStats, SongStatsStorageError>;
-}
 
 type SongStatsStorageError =
     | { cause: unknown; kind: "storage-failed" }
@@ -20,8 +12,9 @@ type SongStatsStorageError =
 
 const SONG_STATS_COLLECTION = "songStats";
 
-class SongStatsStore implements ISongStatsStore {
-    constructor(readonly client: PocketBase) {}
+@Injectable()
+class SongStatsStore {
+    constructor(@Inject(PocketBase) readonly client: PocketBase) {}
 
     get(songId: string): Task<SongStats, SongStatsStorageError> {
         return tryOrElse(
@@ -165,4 +158,4 @@ class SongStatsStore implements ISongStatsStore {
 }
 
 export { SongStatsStore };
-export type { ISongStatsStore, SongStatsStorageError };
+export type { SongStatsStorageError };

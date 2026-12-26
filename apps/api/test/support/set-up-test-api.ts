@@ -4,7 +4,7 @@ import type PocketBase from "pocketbase";
 import { SampleFactory } from "@beets/common/testing";
 import { uniqBy } from "lodash-es";
 import { afterAll, beforeAll } from "vitest";
-import type { AppOptions } from "../../src/runtime/application-settings.js";
+import type { ApplicationSettings } from "../../src/runtime/application-settings.js";
 import type { TestApp } from "./start-test-app.js";
 import { startPocketBase } from "../../../../pocketbase/test/pocketbase-test-server.mjs";
 import { startTestApp } from "./start-test-app.js";
@@ -53,7 +53,7 @@ function setUpTestApi() {
         },
 
         /** Starts an app and returns its URL. */
-        async start(options: AppOptions = {}): Promise<string> {
+        async start(options: ApplicationSettings = {}): Promise<string> {
             const app = await startTestApp(fixture.client, options);
 
             apps.push(app);
