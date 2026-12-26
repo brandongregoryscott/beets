@@ -1,9 +1,152 @@
 import { describe, expect, it } from "vitest";
 import { TrackSeedFactory } from "../test/factories/index.ts";
-import { CoreUtils } from "../utilities/core-utils.ts";
+import { SeededRandom } from "../utilities/seeded-random.ts";
 import { MusicTheory } from "./music-theory.ts";
 
 describe("MusicTheory", () => {
+    describe("parentMajor", () => {
+        it("leaves a major key where it is", () => {
+            expect(MusicTheory.parentMajor({ key: "C", mode: "major" })).toBe(
+                0
+            );
+        });
+
+        /** A minor and C major are the same seven notes. */
+        it("reduces a minor key to its relative major", () => {
+            expect(MusicTheory.parentMajor({ key: "A", mode: "minor" })).toBe(
+                0
+            );
+        });
+
+        it("reduces every mode of C to C", () => {
+            const modes = [
+                { key: "C", mode: "major" },
+                { key: "D", mode: "dorian" },
+                { key: "E", mode: "phrygian" },
+                { key: "F", mode: "lydian" },
+                { key: "G", mode: "mixolydian" },
+                { key: "A", mode: "minor" },
+                { key: "B", mode: "locrian" },
+            ];
+
+            modes.forEach((tonality) => {
+                expect(MusicTheory.parentMajor(tonality)).toBe(0);
+            });
+        });
+
+        it("has no opinion when the key is unknown", () => {
+            expect(
+                MusicTheory.parentMajor({ key: null, mode: "major" })
+            ).toBeNull();
+        });
+
+        it("has no opinion about a mode it does not know", () => {
+            expect(
+                MusicTheory.parentMajor({ key: "C", mode: "klingon" })
+            ).toBeNull();
+        });
+    });
+
+    describe("isCompatible", () => {
+        it("accepts the same key and mode", () => {
+            expect(
+                MusicTheory.isCompatible(
+                    { key: "F", mode: "major" },
+                    { key: "F", mode: "major" }
+                )
+            ).toBe(true);
+        });
+
+        it("accepts a relative minor over a major track", () => {
+            expect(
+                MusicTheory.isCompatible(
+                    { key: "A", mode: "minor" },
+                    { key: "C", mode: "major" }
+                )
+            ).toBe(true);
+        });
+
+        it("accepts a major sample over a modal track", () => {
+            expect(
+                MusicTheory.isCompatible(
+                    { key: "C", mode: "major" },
+                    { key: "D", mode: "dorian" }
+                )
+            ).toBe(true);
+        });
+
+        it("rejects an unrelated key", () => {
+            expect(
+                MusicTheory.isCompatible(
+                    { key: "F", mode: "major" },
+                    { key: "C", mode: "major" }
+                )
+            ).toBe(false);
+        });
+
+        it("rejects material with no key", () => {
+            expect(
+                MusicTheory.isCompatible(
+                    { key: null, mode: null },
+                    { key: "C", mode: "major" }
+                )
+            ).toBe(false);
+        });
+    });
+
+    describe("shiftFor", () => {
+        it("is zero for material already in key", () => {
+            expect(
+                MusicTheory.shiftFor(
+                    { key: "A", mode: "minor" },
+                    { key: "C", mode: "major" }
+                )
+            ).toBe(0);
+        });
+
+        it("takes the shorter way round", () => {
+            // E major to C major is down four, not up eight
+            expect(
+                MusicTheory.shiftFor(
+                    { key: "E", mode: "major" },
+                    { key: "C", mode: "major" }
+                )
+            ).toBe(-4);
+        });
+
+        it("never moves further than a tritone", () => {
+            const keys = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab"];
+
+            keys.forEach((key) => {
+                const shift = MusicTheory.shiftFor(
+                    { key, mode: "major" },
+                    { key: "C", mode: "major" }
+                );
+
+                expect(Math.abs(shift ?? 0)).toBeLessThanOrEqual(6);
+            });
+        });
+
+        it("moves a minor sample into a major track's scale", () => {
+            // D minor's parent is F; to sit in C, move down five
+            expect(
+                MusicTheory.shiftFor(
+                    { key: "D", mode: "minor" },
+                    { key: "C", mode: "major" }
+                )
+            ).toBe(-5);
+        });
+
+        it("has no opinion about material with no key", () => {
+            expect(
+                MusicTheory.shiftFor(
+                    { key: null, mode: null },
+                    { key: "C", mode: "major" }
+                )
+            ).toBeNull();
+        });
+    });
+
     describe("resolve", () => {
         it("resolves C major correctly", () => {
             const seed = TrackSeedFactory.build({ key: 1, mode: 1 });
@@ -68,7 +211,9 @@ describe("MusicTheory", () => {
                 TrackSeedFactory.build({ id: "boombap-0f3a91" })
             );
 
-            expect(context.seed).toBe(CoreUtils.hashString("boombap-0f3a91"));
+            expect(context.seed).toBe(
+                SeededRandom.hashString("boombap-0f3a91")
+            );
         });
 
         it("gives two tracks different seeds however alike they are", () => {

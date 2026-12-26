@@ -1,6 +1,6 @@
 import * as Tonal from "@tonaljs/tonal";
 import type { TrackSeed } from "../types/index.ts";
-import { CoreUtils } from "../utilities/core-utils.ts";
+import { SeededRandom } from "../utilities/seeded-random.ts";
 
 type TheoryContext = {
     chordProgression: number[];
@@ -15,7 +15,64 @@ type TheoryContext = {
 
 type KeySignature = { mode: string; tonic: string };
 
+type Tonality = {
+    /** Pitch class name, e.g. "Eb" */
+    key: null | string;
+
+    /** major, minor, dorian, … */
+    mode: null | string;
+};
+
+/** Semitones from a mode's tonic down to its parent major scale. */
+const MODE_OFFSETS: Record<string, number> = {
+    aeolian: 9,
+    dorian: 2,
+    ionian: 0,
+    locrian: 11,
+    lydian: 5,
+    major: 0,
+    minor: 9,
+    mixolydian: 7,
+    phrygian: 4,
+};
+
 class MusicTheory {
+    /**
+     * True when material can play over a track with no transposition. Compares
+     * by parent scale, so an A minor loop fits a C major track.
+     */
+    static isCompatible(sample: Tonality, track: Tonality): boolean {
+        const sampleParent = MusicTheory.parentMajor(sample);
+        const trackParent = MusicTheory.parentMajor(track);
+
+        return (
+            sampleParent != null &&
+            trackParent != null &&
+            sampleParent === trackParent
+        );
+    }
+
+    /**
+     * The parent major scale as a pitch class 0-11, or null when the key or
+     * mode is unknown.
+     */
+    static parentMajor(tonality: Tonality): null | number {
+        const { key, mode } = tonality;
+
+        if (key == null || mode == null) {
+            return null;
+        }
+
+        const offset = MODE_OFFSETS[mode];
+        const chroma = Tonal.Note.chroma(key);
+
+        if (offset == null || chroma == null) {
+            return null;
+        }
+
+        return (((chroma - offset) % 12) + 12) % 12;
+    }
+
     static resolve(params: TrackSeed): TheoryContext {
         let tonic = Tonal.Scale.get("C chromatic").notes[params.key - 1];
         let mode = Tonal.Mode.names()[params.mode - 1];
@@ -30,9 +87,26 @@ class MusicTheory {
             chordProgression: params.chords,
             mode,
             notesInScale,
-            seed: CoreUtils.hashString(params.id),
+            seed: SeededRandom.hashString(params.id),
             tonic,
         };
+    }
+
+    /**
+     * Semitones to move material into a track's key, the shorter way round;
+     * null when either tonality is unknown.
+     */
+    static shiftFor(sample: Tonality, track: Tonality): null | number {
+        const sampleParent = MusicTheory.parentMajor(sample);
+        const trackParent = MusicTheory.parentMajor(track);
+
+        if (sampleParent == null || trackParent == null) {
+            return null;
+        }
+
+        const wrapped = (((trackParent - sampleParent) % 12) + 12) % 12;
+
+        return wrapped > 6 ? wrapped - 12 : wrapped;
     }
 
     static #simplifyKeySignature(tonic: string, mode: string): KeySignature {
