@@ -7,10 +7,10 @@ import PocketBase, { BaseAuthStore } from "pocketbase";
 import { err, ok } from "true-myth/result";
 import Task, { fromResult, tryOrElse } from "true-myth/task";
 import type { RuntimeConfig } from "../config/api-config.js";
-import type { PolicyError } from "../song-stats/feedback-policy.js";
+import type { PolicyError } from "../song-stats/feedback-limiter.js";
 import type { DependencyError } from "./pocketbase-session.js";
 import { createApp } from "../app.js";
-import { FeedbackPolicies } from "../song-stats/feedback-policy.js";
+import { FeedbackLimiter } from "../song-stats/feedback-limiter.js";
 import { PocketbaseSession } from "./pocketbase-session.js";
 
 type ListenerAddress = { host: string; port: number };
@@ -150,7 +150,7 @@ class ApiServer {
             return err(settings.error);
         }
 
-        const policy = FeedbackPolicies.fromSettings(
+        const policy = FeedbackLimiter.policyFromSettings(
             settings.value,
             this.config.feedback
         );

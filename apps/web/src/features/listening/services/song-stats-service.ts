@@ -2,7 +2,7 @@ import type { FeedbackAction, SongStats } from "@beets/common";
 import { ApiEvents, ApiRoutes, Values } from "@beets/common";
 import { isString, sortBy } from "lodash-es";
 import { config } from "@/config";
-import { ApiEvents as ApiEventsService } from "@/utilities/api-events";
+import { Request } from "@/services/request";
 
 /** Browser-local interaction history; never sent over the application interface. */
 type SongInteractionRecord = {
@@ -90,15 +90,15 @@ class SongStatsService {
     }
 
     static subscribe(songId: string, onChange: () => void): () => void {
-        return ApiEventsService.subscribe(
-            `${config.API_URL}${ApiRoutes.songStatsEvents(songId)}`,
-            ApiEvents.SongStats,
-            (change) => {
+        return Request.subscribe({
+            event: ApiEvents.SongStats,
+            onData: (change) => {
                 if (Values.isRecord(change) && change.songId === songId) {
                     onChange();
                 }
-            }
-        );
+            },
+            path: ApiRoutes.songStatsEvents(songId),
+        });
     }
 
     static #getPath(songId: string) {
