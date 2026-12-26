@@ -2,8 +2,8 @@ import { DrumRoles, Values } from "@beets/common";
 import * as Tonal from "@tonaljs/tonal";
 import { isEmpty, isString } from "lodash-es";
 import type { StationConfig } from "../types/index.ts";
-import { ChopProfiles } from "./chop-profiles.ts";
-import { DrumProfiles } from "./drum-profiles.ts";
+import { ChopPatterns } from "./chop-patterns.ts";
+import { DrumPatterns } from "./drum-patterns.ts";
 import { PatternEngine } from "./pattern-engine.ts";
 import { SeedGenerator } from "./seed-generator.ts";
 
@@ -37,7 +37,8 @@ const LAYERS = {
     }),
     chops: fields({
         genre: matches(
-            (value) => isString(value) && ChopProfiles.forGenre(value) != null
+            (value) =>
+                isString(value) && ChopPatterns.profileForGenre(value) != null
         ),
         group: optional(text),
         volume: optional(level),
@@ -45,7 +46,8 @@ const LAYERS = {
     drums: fields({
         fill: optional(unit),
         genre: matches(
-            (value) => isString(value) && DrumProfiles.forGenre(value) != null
+            (value) =>
+                isString(value) && DrumPatterns.profileForGenre(value) != null
         ),
         humanize: optional(unit),
         roles: optional(

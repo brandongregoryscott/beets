@@ -2,7 +2,6 @@ import type { PreparedSample } from "@beets/common";
 import { PreparedSampleFactory } from "@beets/common/testing";
 import { describe, expect, it } from "vitest";
 import type { StationConfig } from "../types/index.ts";
-import { KeyCompatibility } from "./key-compatibility.ts";
 import { MusicTheory } from "./music-theory.ts";
 import { SeedGenerator } from "./seed-generator.ts";
 
@@ -80,7 +79,7 @@ describe("SeedGenerator", () => {
                 const context = MusicTheory.resolve(seed);
 
                 expect(
-                    KeyCompatibility.parentMajor({
+                    MusicTheory.parentMajor({
                         key: context.tonic,
                         mode: context.mode,
                     })
@@ -129,7 +128,7 @@ describe("SeedGenerator", () => {
                 const context = MusicTheory.resolve(seed);
 
                 expect(
-                    KeyCompatibility.parentMajor({
+                    MusicTheory.parentMajor({
                         key: context.tonic,
                         mode: context.mode,
                     })

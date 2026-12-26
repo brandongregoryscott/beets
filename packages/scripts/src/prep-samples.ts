@@ -2,7 +2,7 @@ import { Command, Flags } from "@oclif/core";
 import { availableParallelism } from "node:os";
 import { join, resolve } from "node:path";
 import { SamplePrep } from "./prep/sample-prep.ts";
-import { sampleSourceRoot } from "./prep/sample-source-root.ts";
+import { SourceTree } from "./prep/source-tree.ts";
 
 class PrepSamples extends Command {
     static override description =
@@ -29,7 +29,7 @@ class PrepSamples extends Command {
         await SamplePrep.prepareSamples({
             ...flags,
             outputRoot: join(root, "tmp/samples"),
-            sourceRoot: sampleSourceRoot(root),
+            sourceRoot: SourceTree.resolveRoot(root),
         });
     }
 }

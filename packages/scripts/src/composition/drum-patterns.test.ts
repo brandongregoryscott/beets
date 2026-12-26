@@ -2,17 +2,16 @@ import type { DrumRole } from "@beets/common";
 import { DrumRoles } from "@beets/common";
 import { sumBy } from "lodash-es";
 import { describe, expect, it } from "vitest";
-import type { GenreProfile, RoleProfile } from "./drum-profiles.ts";
+import type { GenreProfile, RoleProfile } from "./drum-patterns.ts";
 import { SeededRandom } from "../utilities/seeded-random.ts";
-import { DrumGenerator } from "./drum-generator.ts";
-import { DrumProfiles } from "./drum-profiles.ts";
+import { DrumPatterns } from "./drum-patterns.ts";
 
 const BOOM_BAP = requireProfile("boombap");
 
 const HIP_HOP = requireProfile("hip-hop");
 
 function requireProfile(genre: string): GenreProfile {
-    const profile = DrumProfiles.forGenre(genre);
+    const profile = DrumPatterns.profileForGenre(genre);
 
     if (profile == null) {
         throw new Error(`No profile for ${genre}`);
@@ -22,7 +21,7 @@ function requireProfile(genre: string): GenreProfile {
 }
 
 function roleProfile(profile: GenreProfile, role: DrumRole): RoleProfile {
-    const found = DrumProfiles.forRole(profile, role);
+    const found = DrumPatterns.profileForRole(profile, role);
 
     if (found == null) {
         throw new Error(`No profile for role ${role}`);
@@ -32,7 +31,7 @@ function roleProfile(profile: GenreProfile, role: DrumRole): RoleProfile {
 }
 
 function generate(role: DrumRole, seed: number, steps = 16): string {
-    return DrumGenerator.generate({
+    return DrumPatterns.generate({
         profile: roleProfile(BOOM_BAP, role),
         random: new SeededRandom(seed),
         steps,
@@ -43,7 +42,7 @@ function density(pattern: string): number {
     return [...pattern].filter((step) => step === "x").length / pattern.length;
 }
 
-describe("DrumGenerator", () => {
+describe("DrumPatterns", () => {
     describe("generate", () => {
         it("produces one character per step", () => {
             const result = generate(DrumRoles.Kick, 1, 16);
@@ -124,7 +123,7 @@ describe("DrumGenerator", () => {
             const average = (profile: GenreProfile): number =>
                 sumBy(
                     Array.from({ length: 30 }, (_unused, index) =>
-                        DrumGenerator.generate({
+                        DrumPatterns.generate({
                             profile: roleProfile(profile, DrumRoles.ClosedHat),
                             random: new SeededRandom(index + 1),
                             steps: 16,

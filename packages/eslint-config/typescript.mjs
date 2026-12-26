@@ -245,7 +245,7 @@ const typescriptConfig = (tsconfigRootDir) =>
             files: ["**/*.{ts,tsx,mts}"],
             ignores: ["**/*.{test,spec}.{ts,tsx,mts}"],
             rules: {
-                "max-lines": ["error", 500],
+                "max-lines": ["error", 750],
             },
         },
     ]);

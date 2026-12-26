@@ -3,10 +3,7 @@ import { ApiRoutes, SampleDocument } from "@beets/common";
 import { Command, Flags } from "@oclif/core";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import {
-    generateSong,
-    generationLibrary,
-} from "./composition/generate-song.ts";
+import { Producer } from "./composition/producer.ts";
 import { SeedGenerator } from "./composition/seed-generator.ts";
 import { StationRecipe } from "./composition/station-recipe.ts";
 import { readJsonFile } from "./utilities/read-json-file.ts";
@@ -91,11 +88,11 @@ class GenerateSongs extends Command {
 
         for (const seed of SeedGenerator.propose({
             count: flags.count,
-            library: generationLibrary(samples),
+            library: Producer.generationLibrary(samples),
             offset: flags.offset,
             station,
         })) {
-            const song = generateSong({ samples, seed, station });
+            const song = Producer.generateSong({ samples, seed, station });
             const file = join(directory, `${song.id}.json`);
 
             await writeFile(file, `${JSON.stringify(song, null, 2)}\n`, {

@@ -5,8 +5,7 @@ import type { RenderPlan } from "./render-plan.ts";
 import type { SourceFile } from "./source-tree.ts";
 import { Ffmpeg } from "../audio/ffmpeg.ts";
 import { Rubberband } from "../audio/rubberband.ts";
-import { OutputPaths } from "./output-paths.ts";
-import { Transpose } from "./transpose.ts";
+import { SourceTree } from "./source-tree.ts";
 
 type RenderSampleOptions = {
     file: SourceFile;
@@ -34,6 +33,42 @@ type RenderAssetOptions = {
 const LOOP_VARIANT_RANGE = 2;
 
 const LENGTH_TOLERANCE_SECONDS = 0.001;
+
+const NOTE_NAMES = [
+    "C",
+    "Db",
+    "D",
+    "Eb",
+    "E",
+    "F",
+    "Gb",
+    "G",
+    "Ab",
+    "A",
+    "Bb",
+    "B",
+];
+
+/** Both spellings, so a detected "C#" resolves as well as a written "Db". */
+const NOTE_OFFSETS: Record<string, number> = {
+    A: 9,
+    "A#": 10,
+    Ab: 8,
+    B: 11,
+    Bb: 10,
+    C: 0,
+    "C#": 1,
+    D: 2,
+    "D#": 3,
+    Db: 1,
+    E: 4,
+    Eb: 3,
+    F: 5,
+    "F#": 6,
+    G: 7,
+    "G#": 8,
+    Gb: 6,
+};
 
 class SampleRenderer {
     static async render(options: RenderSampleOptions): Promise<number> {
@@ -75,7 +110,7 @@ class SampleRenderer {
         const variants: PreparedSample[] = [];
 
         for (const semitones of offsets) {
-            const shiftedKey = Transpose.shift(key, semitones);
+            const shiftedKey = transposeKey(key, semitones);
 
             if (shiftedKey == null) {
                 continue;
@@ -83,7 +118,7 @@ class SampleRenderer {
 
             const id = `${file.id}~${semitones}`;
 
-            OutputPaths.requireFreeVariant(file, id, sourcePaths);
+            SourceTree.requireFreeVariant(file, id, sourcePaths);
 
             const shifted = join(workDir, `${id.replaceAll("/", "-")}.wav`);
 
@@ -157,6 +192,17 @@ async function stretchIfNeeded(options: RenderSampleOptions): Promise<string> {
     });
 
     return stretched;
+}
+
+/** The pitch class `semitones` above (or below) a key. */
+function transposeKey(key: string, semitones: number): null | string {
+    const offset = NOTE_OFFSETS[key];
+
+    if (offset == null) {
+        return null;
+    }
+
+    return NOTE_NAMES[(((offset + semitones) % 12) + 12) % 12];
 }
 
 export { SampleRenderer };
