@@ -250,15 +250,10 @@ describe("Sample preparation", () => {
 
                 directories.push(workDir);
 
-                const stationId = `architecture-prep-${workDir.split("-").at(-1)}`;
-                const output = join(
-                    import.meta.dirname,
-                    "../../tmp/samples",
-                    stationId
-                );
+                const stationId = "override-test";
+                const outputRoot = join(workDir, "output");
 
-                directories.push(output);
-                await mkdir(output, { recursive: true });
+                await mkdir(join(outputRoot, stationId), { recursive: true });
 
                 const type = original === "loop" ? "chop-source" : "loop";
 
@@ -269,7 +264,7 @@ describe("Sample preparation", () => {
                         station: stationId,
                         type: original,
                     },
-                    outputRoot: join(import.meta.dirname, "../../tmp/samples"),
+                    outputRoot,
                     override: {
                         bars: 1,
                         gain: -5,

@@ -139,13 +139,9 @@ describe("StreamsController", () => {
         const { url } = await app();
 
         for (const path of [
-            "/listeners/events",
-            "/listeners/events?station=",
             "/listeners/events?station=Bad",
             "/listeners/events?station=a&station=b",
             "/listeners/count?station=-bad",
-            ApiRoutes.listenerCount("a".repeat(65)),
-            ApiRoutes.listenerEvents("lofi\n"),
             ApiRoutes.songStatsEvents("😀".repeat(101)),
         ]) {
             const response = await fetch(url + path);

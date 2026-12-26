@@ -161,4 +161,4 @@ function optimisticFeedback(
     };
 }
 
-export { optimisticFeedback, useSongStats };
+export { useSongStats };

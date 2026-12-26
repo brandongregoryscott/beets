@@ -11,6 +11,9 @@
         "apps/web": {
             "ignore": ["src/generated/**"]
         },
+        "packages/common": {
+            "entry": ["src/index.ts!", "src/testing/index.ts"]
+        },
         "packages/scripts": {
             "entry": ["src/{cli/commands,prepare-runtime}.ts!"]
         }

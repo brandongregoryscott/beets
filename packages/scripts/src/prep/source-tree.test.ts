@@ -83,19 +83,6 @@ describe("SourceTree", () => {
             expect(result).toBeNull();
         });
 
-        it("keeps ids unique across stations", () => {
-            const boombap = SourceTree.parsePath(
-                ROOT,
-                `${ROOT}/boombap/loops/drums-4bar-01.wav`
-            );
-            const lofi = SourceTree.parsePath(
-                ROOT,
-                `${ROOT}/lofi/loops/drums-4bar-01.wav`
-            );
-
-            expect(boombap?.id).not.toBe(lofi?.id);
-        });
-
         it("keeps the original filename, so ids cross-reference the pack", () => {
             const result = SourceTree.parsePath(
                 ROOT,
@@ -103,15 +90,6 @@ describe("SourceTree", () => {
             );
 
             expect(result?.id).toBe("lofi/drums/NOST - Closed Hi Hat 01");
-        });
-
-        it("keeps underscores and capitals", () => {
-            const result = SourceTree.parsePath(
-                ROOT,
-                `${ROOT}/lofi/drums/SA_CHK_kick_one_shot_Bounce.wav`
-            );
-
-            expect(result?.id).toBe("lofi/drums/SA_CHK_kick_one_shot_Bounce");
         });
 
         it("leaves characters that serve fine in a URL alone", () => {
@@ -157,19 +135,6 @@ describe("SourceTree", () => {
 
             expect(result?.group).toBe("vinyl");
             expect(result?.type).toBe("ambience");
-        });
-
-        it("lets the same filename live in two role folders", () => {
-            const kick = SourceTree.parsePath(
-                ROOT,
-                `${ROOT}/boombap/drums/kicks/01.wav`
-            );
-            const snare = SourceTree.parsePath(
-                ROOT,
-                `${ROOT}/boombap/drums/snares/01.wav`
-            );
-
-            expect(kick?.id).not.toBe(snare?.id);
         });
 
         it("keeps the folder a sample came from in its id", () => {

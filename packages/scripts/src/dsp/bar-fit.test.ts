@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { Signals } from "../test/signals.ts";
 import { BarFit } from "./bar-fit.ts";
 import { Envelope } from "./envelope.ts";
 import { Onsets } from "./onsets.ts";
@@ -379,12 +380,10 @@ describe("BarFit", () => {
     });
 
     describe("classification with measured signals", () => {
-        const SAMPLE_RATE = 44100;
-
         function classify(samples: Float32Array, bpm: number) {
-            const duration = samples.length / SAMPLE_RATE;
-            const onsets = Onsets.analyze(samples, SAMPLE_RATE);
-            const envelope = Envelope.describe(samples, SAMPLE_RATE);
+            const duration = samples.length / Signals.sampleRate;
+            const onsets = Onsets.analyze(samples, Signals.sampleRate);
+            const envelope = Envelope.describe(samples, Signals.sampleRate);
 
             return BarFit.classify({
                 attackSeconds: envelope.attackSeconds,
@@ -396,73 +395,9 @@ describe("BarFit", () => {
             });
         }
 
-        /** A bar-aligned click train: `hits` evenly spaced across `bars` at `bpm`. */
-        function beatAt(bpm: number, bars: number, hits: number): Float32Array {
-            const barSeconds = (4 * 60) / bpm;
-            const total = barSeconds * bars;
-            const samples = silence(total);
-            const step = Math.floor((total / (hits * bars)) * SAMPLE_RATE);
-
-            for (let start = 0; start + step < samples.length; start += step) {
-                const burst = decay(0.05, 90);
-
-                for (
-                    let index = 0;
-                    index < burst.length && start + index < samples.length;
-                    index += 1
-                ) {
-                    samples[start + index] = burst[index];
-                }
-            }
-
-            return samples;
-        }
-
-        /** Deterministic pseudo-noise with an exponential decay. */
-        function decay(seconds: number, rate: number): Float32Array {
-            const samples = new Float32Array(Math.floor(seconds * SAMPLE_RATE));
-
-            for (let index = 0; index < samples.length; index += 1) {
-                const time = index / SAMPLE_RATE;
-                const noise = Math.sin(index * 12.9898) * 43758.5453;
-
-                samples[index] =
-                    ((noise - Math.floor(noise)) * 2 - 1) *
-                    Math.exp(-rate * time);
-            }
-
-            return samples;
-        }
-
-        /**
-         * Slow-attack sustained tone with harmonics, standing in for a pad. Two
-         * close tones would beat and read as onsets.
-         */
-        function pad(seconds: number): Float32Array {
-            const samples = new Float32Array(Math.floor(seconds * SAMPLE_RATE));
-            const attack = samples.length * 0.2;
-
-            for (let index = 0; index < samples.length; index += 1) {
-                const time = index / SAMPLE_RATE;
-                const gain = Math.min(1, index / attack);
-
-                samples[index] =
-                    (Math.sin(2 * Math.PI * 220 * time) * 0.6 +
-                        Math.sin(2 * Math.PI * 440 * time) * 0.25 +
-                        Math.sin(2 * Math.PI * 660 * time) * 0.15) *
-                    gain;
-            }
-
-            return samples;
-        }
-
-        function silence(seconds: number): Float32Array {
-            return new Float32Array(Math.floor(seconds * SAMPLE_RATE));
-        }
-
         it("calls a drum-like loop rhythmic and fits it to bars", () => {
             // 8 hits over 2.6667s = one bar at 90bpm
-            const samples = beatAt(90, 1, 8);
+            const samples = Signals.beatAt(90, 1, 8);
 
             const result = classify(samples, 90);
 
@@ -473,7 +408,7 @@ describe("BarFit", () => {
         it("calls a single decaying hit a one-shot however long it rings", () => {
             // One attack, six seconds of tail: almost exactly two bars at
             // 90bpm.
-            const samples = decay(6, 3);
+            const samples = Signals.decay(6, 3);
 
             const result = classify(samples, 90);
 
@@ -482,7 +417,7 @@ describe("BarFit", () => {
         });
 
         it("calls a slow sustained pad a texture", () => {
-            const samples = pad(10.6);
+            const samples = Signals.pad(10.6);
 
             const result = classify(samples, 90);
 

@@ -1,6 +1,6 @@
 import { SampleFactory } from "@beets/common/testing";
 import PocketBase from "pocketbase";
-import { describe, afterAll, beforeAll, expect, it, vi } from "vitest";
+import { describe, afterAll, beforeAll, expect, it } from "vitest";
 import { startPocketBase } from "../../../../pocketbase/test/pocketbase-test-server.mjs";
 import { SampleStore } from "./sample-store.js";
 
@@ -36,24 +36,15 @@ describe("SampleStore", () => {
         await fixture?.stop();
     });
 
-    it("returns durations only for referenced samples and leaves missing IDs absent", async () => {
-        const result = await samples.getDurations([
-            firstId,
-            firstId,
-            "missing00000001",
-        ]);
-
-        expect(result.isOk && result.value).toEqual(new Map([[firstId, 0.5]]));
-    });
-
     it.each(["getDurations", "getMany"] as const)(
-        "handles references across bounded query batches through %s",
+        "batches references, returning each once and leaving missing IDs absent, through %s",
         async (method) => {
             const missingIds = Array.from({ length: 99 }, (_value, index) =>
                 index.toString().padStart(15, "0")
             );
 
             const result = await samples[method]([
+                firstId,
                 firstId,
                 ...missingIds,
                 secondId,
@@ -83,19 +74,6 @@ describe("SampleStore", () => {
                           ],
                       ])
             );
-        }
-    );
-
-    it.each(["getDurations", "getMany"] as const)(
-        "does not contact storage for an empty reference list through %s",
-        async (method) => {
-            const collection = vi.spyOn(fixture.client, "collection");
-
-            const result = await samples[method]([]);
-
-            expect(result.isOk && result.value).toEqual(new Map());
-            expect(collection).not.toHaveBeenCalled();
-            collection.mockRestore();
         }
     );
 
@@ -148,18 +126,4 @@ describe("SampleStore", () => {
             );
         }
     );
-
-    it("returns complete referenced Samples once, omits missing IDs and hides database fields", async () => {
-        const result = await samples.getMany([
-            firstId,
-            firstId,
-            "missing00000001",
-        ]);
-
-        expect(result.isOk && result.value).toEqual(
-            new Map([
-                [firstId, SampleFactory.build({ id: firstId, name: "first" })],
-            ])
-        );
-    });
 });

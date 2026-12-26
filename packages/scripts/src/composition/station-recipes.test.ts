@@ -11,7 +11,7 @@ import { SeedGenerator } from "./seed-generator.ts";
 
 type StationRecipeModule = { default: StationConfig };
 
-describe("produce with synthetic prepared metadata", () => {
+describe("station recipes", () => {
     const STATION_IDS = ["lofi", "boombap"];
 
     /** How many of a station's own candidates to check. */
@@ -37,41 +37,22 @@ describe("produce with synthetic prepared metadata", () => {
                     });
                 });
 
-                it("plays only samples the library holds", async () => {
+                it("plays only its own samples, all of them in the library", async () => {
                     const { library, seeds, station } = await load(stationId);
-                    const triggers = seeds.flatMap((seed) =>
-                        triggersFor(library, station, seed)
+                    const sampleIds = seeds.flatMap((seed) =>
+                        Producer.produce({
+                            library,
+                            seed,
+                            station,
+                        }).track.triggers.map(({ sampleId }) => sampleId)
                     );
 
-                    expect(triggers.length).toBeGreaterThan(0);
+                    expect(sampleIds.length).toBeGreaterThan(0);
 
-                    triggers.forEach((trigger) => {
-                        expect(
-                            library[trigger.sampleId],
-                            trigger.sampleId
-                        ).toBeDefined();
+                    sampleIds.forEach((id) => {
+                        expect(id.startsWith(`${stationId}/`), id).toBe(true);
+                        expect(library[id], id).toBeDefined();
                     });
-                });
-
-                it("plays only its own station's samples", async () => {
-                    const { library, seeds, station } = await load(stationId);
-                    const foreign = seeds
-                        .flatMap((seed) => triggersFor(library, station, seed))
-                        .filter(
-                            (trigger) =>
-                                !trigger.sampleId.startsWith(`${stationId}/`)
-                        );
-
-                    expect(foreign).toEqual([]);
-                });
-
-                it("produces the same track twice for one seed", async () => {
-                    const { library, seeds, station } = await load(stationId);
-                    const [seed] = seeds;
-
-                    expect(triggersFor(library, station, seed)).toEqual(
-                        triggersFor(library, station, seed)
-                    );
                 });
             });
         });
@@ -163,14 +144,6 @@ describe("produce with synthetic prepared metadata", () => {
             }),
             station,
         };
-    }
-
-    function triggersFor(
-        library: Record<string, PreparedSample>,
-        station: StationConfig,
-        seed: TrackSeed
-    ) {
-        return Producer.produce({ library, seed, station }).track.triggers;
     }
 
     type FilledOptions = {

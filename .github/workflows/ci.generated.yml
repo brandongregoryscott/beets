@@ -143,6 +143,8 @@ jobs:
           echo "0e4f28b0447a964dc25d82af28e682097a80457f7bc89a83d29e243e17898ef8  $RUNNER_TEMP/pocketbase.zip" | sha256sum -c -
           unzip "$RUNNER_TEMP/pocketbase.zip" pocketbase -d "$RUNNER_TEMP/pocketbase"
           echo "POCKETBASE_BINARY=$RUNNER_TEMP/pocketbase/pocketbase" >> "$GITHUB_ENV"
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
       - name: Run disposable integration tests
         env:
           SCRIPT: 'test:integration'

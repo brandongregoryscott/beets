@@ -62,4 +62,3 @@ async function createApp(client: PocketBase, options: AppOptions = {}) {
 
 // eslint-disable-next-line collation/export-matches-filename -- `app.ts` is a standard filename for the API entrypoint
 export { createApp };
-export type { AppOptions };

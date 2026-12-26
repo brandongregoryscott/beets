@@ -11,4 +11,23 @@ function vitestDefaults(workspaceDirectory: string) {
     };
 }
 
-export { vitestDefaults };
+/** Defaults plus separate projects for unit and *.integration.test.ts files. */
+function vitestSplitDefaults(workspaceDirectory: string) {
+    const integration = "{src,test}/**/*.integration.test.ts";
+
+    return {
+        ...vitestDefaults(workspaceDirectory),
+        projects: [
+            {
+                test: {
+                    exclude: [integration],
+                    include: ["src/**/*.test.ts"],
+                    name: "unit",
+                },
+            },
+            { test: { include: [integration], name: "integration" } },
+        ],
+    };
+}
+
+export { vitestDefaults, vitestSplitDefaults };

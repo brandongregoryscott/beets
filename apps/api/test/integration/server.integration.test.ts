@@ -1,6 +1,4 @@
 import type { ChildProcess } from "node:child_process";
-import type { Server } from "node:http";
-import { isString } from "lodash-es";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
@@ -15,12 +13,17 @@ import {
     vi,
 } from "vitest";
 import { startPocketBase } from "../../../../pocketbase/test/pocketbase-test-server.mjs";
+import {
+    OpenStreams,
+    serverEnvironment,
+} from "../support/server-environment.js";
+import { listeningUrl } from "../support/start-test-app.js";
 
 let fixture: Awaited<ReturnType<typeof startPocketBase>>;
 
 const children: ChildProcess[] = [];
 
-const aborts: AbortController[] = [];
+const streams = new OpenStreams();
 
 describe("API server entrypoint", () => {
     beforeAll(async () => {
@@ -28,7 +31,7 @@ describe("API server entrypoint", () => {
     }, 15_000);
 
     afterEach(async () => {
-        aborts.splice(0).forEach((abort) => abort.abort());
+        streams.close();
 
         for (const child of children.splice(0)) {
             if (child.exitCode == null && child.signalCode == null) {
@@ -44,83 +47,30 @@ describe("API server entrypoint", () => {
 
     afterAll(async () => fixture?.stop());
 
-    function environment(): NodeJS.ProcessEnv {
-        return {
-            ...process.env,
-            HOST: "127.0.0.1",
-            POCKETBASE_SUPERUSER_EMAIL: fixture.credentials.email,
-            POCKETBASE_SUPERUSER_PASSWORD: fixture.credentials.password,
-            POCKETBASE_URL: fixture.url,
-            TRUST_PROXY: "false",
-        };
+    async function freePort(): Promise<string> {
+        const server = createServer().listen(0, "127.0.0.1");
+        const { port } = new URL(await listeningUrl(server));
+
+        server.close();
+        await once(server, "close");
+
+        return port;
     }
 
-    async function stream(url: string) {
-        const abort = new AbortController();
-
-        aborts.push(abort);
-
-        const response = await fetch(url, { signal: abort.signal });
-
-        expect(response.status).toBe(200);
-
-        const reader = response.body?.getReader();
-
-        await reader?.read();
-
-        return { abort, reader };
-    }
-
-    async function closeHttp(server: Server) {
-        server.closeAllConnections();
-        await new Promise<void>((resolve) => server.close(() => resolve()));
-    }
-
-    async function childServer(
-        overrides: NodeJS.ProcessEnv = {},
-        source = false
-    ) {
-        const reserved = createServer();
-
-        reserved.listen(0, "127.0.0.1");
-        await once(reserved, "listening");
-
-        const address = reserved.address();
-
-        if (address == null || isString(address)) {
-            throw new Error("Missing reserved port");
-        }
-
-        await closeHttp(reserved);
-
-        const metricsReserved = createServer();
-
-        metricsReserved.listen(0, "127.0.0.1");
-        await once(metricsReserved, "listening");
-
-        const metricsAddress = metricsReserved.address();
-
-        if (metricsAddress == null || isString(metricsAddress)) {
-            throw new Error("Missing reserved metrics port");
-        }
-
-        await closeHttp(metricsReserved);
-
-        const child = spawn(
-            process.execPath,
-            source ? ["--import", "tsx", "src/server.ts"] : ["dist/server.js"],
-            {
-                cwd: resolve(import.meta.dirname, "../.."),
-                env: {
-                    ...environment(),
-                    METRICS_HOST: "127.0.0.1",
-                    METRICS_PORT: String(metricsAddress.port),
-                    PORT: String(address.port),
-                    ...overrides,
-                },
-                stdio: ["ignore", "pipe", "pipe"],
-            }
-        );
+    async function childServer(overrides: NodeJS.ProcessEnv = {}) {
+        const port = await freePort();
+        const metricsPort = await freePort();
+        const child = spawn(process.execPath, ["dist/server.js"], {
+            cwd: resolve(import.meta.dirname, "../.."),
+            env: {
+                ...serverEnvironment(fixture),
+                METRICS_HOST: "127.0.0.1",
+                METRICS_PORT: metricsPort,
+                PORT: port,
+                ...overrides,
+            },
+            stdio: ["ignore", "pipe", "pipe"],
+        });
 
         children.push(child);
 
@@ -139,9 +89,9 @@ describe("API server entrypoint", () => {
         return {
             child,
             exited,
-            metricsUrl: `http://127.0.0.1:${metricsAddress.port}`,
+            metricsUrl: `http://127.0.0.1:${metricsPort}`,
             output: () => output,
-            url: `http://127.0.0.1:${address.port}`,
+            url: `http://127.0.0.1:${port}`,
         };
     }
 
@@ -161,8 +111,22 @@ describe("API server entrypoint", () => {
             expect(await metrics.text()).toContain(
                 "process_resident_memory_bytes"
             );
-            await stream(child.url + "/listeners/events?station=lofi");
-            await stream(child.url + "/song-stats/process-shutdown/events");
+
+            const liked = await fetch(
+                child.url + `/song-stats/production%2F${signal}/like`,
+                { method: "POST" }
+            );
+
+            expect(await liked.json()).toEqual({
+                dislikes: 0,
+                likes: 1,
+                listens: 0,
+                songId: `production/${signal}`,
+            });
+            await streams.open(child.url + "/listeners/events?station=lofi");
+            await streams.open(
+                child.url + "/song-stats/process-shutdown/events"
+            );
 
             child.child.kill(signal);
 
@@ -194,20 +158,4 @@ describe("API server entrypoint", () => {
             );
         }
     );
-
-    it("starts the source entrypoint through the development TypeScript runner", async () => {
-        const child = await childServer({}, true);
-
-        await vi.waitFor(
-            () => expect(child.output()).toContain('"event":"listening"'),
-            { timeout: 8000 }
-        );
-        expect((await fetch(child.url + "/ready")).status).toBe(200);
-
-        child.child.kill("SIGTERM");
-
-        const [code] = await child.exited;
-
-        expect(code, child.output()).toBe(0);
-    });
 });

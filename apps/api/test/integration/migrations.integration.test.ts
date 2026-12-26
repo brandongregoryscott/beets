@@ -1,3 +1,5 @@
+import { SongFactory } from "@beets/common/testing";
+import PocketBase from "pocketbase";
 import { describe, afterAll, beforeAll, expect, it } from "vitest";
 import { startPocketBase } from "../../../../pocketbase/test/pocketbase-test-server.mjs";
 import { ApiConfig } from "../../src/config/api-config.js";
@@ -7,13 +9,33 @@ import { SongStatsStore } from "../../src/song-stats/song-stats-store.js";
 
 let fixture: Awaited<ReturnType<typeof startPocketBase>>;
 
-describe("PocketBase song statistics migrations", () => {
+describe("PocketBase migrations", () => {
     beforeAll(async () => {
         fixture = await startPocketBase();
     }, 15_000);
 
     afterAll(async () => {
         await fixture?.stop();
+    });
+
+    it("locks content collections against public access", async () => {
+        for (const name of ["samples", "songs", "playlists", "stations"]) {
+            expect(await fixture.client.collections.getOne(name)).toMatchObject(
+                {
+                    createRule: null,
+                    deleteRule: null,
+                    listRule: null,
+                    updateRule: null,
+                    viewRule: null,
+                }
+            );
+        }
+
+        await expect(
+            new PocketBase(fixture.url)
+                .collection("songs")
+                .create(SongFactory.build())
+        ).rejects.toMatchObject({ status: 403 });
     });
 
     it.each(["legacy", "current"])(

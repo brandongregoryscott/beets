@@ -16,15 +16,6 @@ describe("SampleController", () => {
         base = await api.start({ songWriteToken: token });
     }, 15_000);
 
-    it("returns API-relative audio URLs without exposing the private PocketBase origin", async () => {
-        const samples = await fetch(base + ApiRoutes.Samples).then((response) =>
-            response.json()
-        );
-
-        expect(samples[0].audioUrl).toBe(ApiRoutes.sampleAudio(sampleId));
-        expect(samples[0].audioUrl).not.toContain(api.pocketbaseUrl);
-    });
-
     it("preserves byte ranges, HEAD and missing-file responses through the Express proxy", async () => {
         const url = base + ApiRoutes.sampleAudio(sampleId);
         const partial = await fetch(url, { headers: { Range: "bytes=1-2" } });
@@ -73,7 +64,9 @@ describe("SampleController", () => {
         );
 
         expect(samples).toHaveLength(1);
+        // A PocketBase URL here would expose the private origin.
         expect(samples[0]).toMatchObject({
+            audioUrl: ApiRoutes.sampleAudio(sampleId),
             id: sampleId,
             name: "test/drums/kick",
         });

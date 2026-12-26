@@ -172,6 +172,10 @@ unzip "$RUNNER_TEMP/pocketbase.zip" pocketbase -d "$RUNNER_TEMP/pocketbase"
 echo "POCKETBASE_BINARY=$RUNNER_TEMP/pocketbase/pocketbase" >> "$GITHUB_ENV"`,
         }),
         step({
+            name: "Install ffmpeg",
+            run: "sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg",
+        }),
+        step({
             name: "Run disposable integration tests",
             env: {
                 SCRIPT: "test:integration",

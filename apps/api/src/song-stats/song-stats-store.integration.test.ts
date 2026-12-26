@@ -57,6 +57,22 @@ describe("SongStatsStore", () => {
         }
     );
 
+    it("stores the longest accepted Unicode Song ID", async () => {
+        const songId = "😀".repeat(100);
+        const store = new SongStatsStore(fixture.client);
+
+        const written = await store.increment(songId, "like");
+        const read = await store.get(songId);
+
+        expect(written.isOk && written.value.likes).toBe(1);
+        expect(read.isOk && read.value).toEqual({
+            dislikes: 0,
+            likes: 1,
+            listens: 0,
+            songId,
+        });
+    });
+
     it("does not confuse a missing collection or dependency outage with an absent track", async () => {
         const broken = await startPocketBase(false);
 
