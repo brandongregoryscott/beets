@@ -9,9 +9,9 @@ import { Values } from "./values.js";
 class StationDocument {
     static parse(input: unknown): StationSnapshot {
         if (
-            !Values.record(input) ||
-            !Values.record(input.station) ||
-            !Values.record(input.playlist) ||
+            !Values.isRecord(input) ||
+            !Values.isRecord(input.station) ||
+            !Values.isRecord(input.playlist) ||
             !Array.isArray(input.songs) ||
             !Array.isArray(input.samples)
         ) {
@@ -22,15 +22,14 @@ class StationDocument {
 
         if (
             !SongDocument.validId(station.id) ||
-            !Values.text(station.name) ||
+            !Values.isText(station.name) ||
             !(
                 station.slug === "" || ApiIdentifiers.isStationId(station.slug)
             ) ||
-            !Values.positive(station.epochMs) ||
-            !Number.isSafeInteger(station.epochMs) ||
+            !Values.isPositiveInteger(station.epochMs) ||
             !SongDocument.validId(playlist.id) ||
             station.playlistId !== playlist.id ||
-            !Values.text(playlist.name) ||
+            !Values.isText(playlist.name) ||
             !Array.isArray(playlist.songIds) ||
             playlist.songIds.length !== input.songs.length ||
             !playlist.songIds.every((id) => SongDocument.validId(id))
@@ -70,11 +69,11 @@ class StationDocument {
 
     static parsePosition(input: unknown): StationPosition {
         if (
-            !Values.record(input) ||
+            !Values.isRecord(input) ||
             !SongDocument.validId(input.stationId) ||
             !SongDocument.validId(input.playlistId) ||
-            !Values.positive(input.epochMs) ||
-            !Values.positive(input.serverNowMs)
+            !Values.isPositive(input.epochMs) ||
+            !Values.isPositive(input.serverNowMs)
         ) {
             throw new Error("Invalid station timing response");
         }
@@ -83,12 +82,11 @@ class StationDocument {
 
         if (
             position !== null &&
-            (!Values.record(position) ||
+            (!Values.isRecord(position) ||
                 !SongDocument.validId(position.songId) ||
-                !Number.isSafeInteger(position.playlistIndex) ||
-                (position.playlistIndex as number) < 0 ||
-                !Values.positive(position.startsAtMs) ||
-                !Values.positive(position.endsAtMs) ||
+                !Values.isCount(position.playlistIndex) ||
+                !Values.isPositive(position.startsAtMs) ||
+                !Values.isPositive(position.endsAtMs) ||
                 position.endsAtMs <= position.startsAtMs)
         ) {
             throw new Error("Invalid station song position");
@@ -99,14 +97,13 @@ class StationDocument {
 
     static parseStation(input: unknown): Station {
         if (
-            !Values.record(input) ||
+            !Values.isRecord(input) ||
             !SongDocument.validId(input.id) ||
-            !Values.text(input.name) ||
+            !Values.isText(input.name) ||
             input.name.length > 200 ||
             !(input.slug === "" || ApiIdentifiers.isStationId(input.slug)) ||
             !SongDocument.validId(input.playlistId) ||
-            !Values.positive(input.epochMs) ||
-            !Number.isSafeInteger(input.epochMs)
+            !Values.isPositiveInteger(input.epochMs)
         ) {
             throw new Error(
                 "Provide a station name, valid slug, playlist and epoch"

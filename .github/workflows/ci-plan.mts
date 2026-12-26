@@ -4,7 +4,20 @@ import { appendFileSync, readFileSync } from "node:fs";
 /** Workspaces with a test:integration script. */
 export const integrationWorkspaces = ["@beets/api", "@beets/scripts"];
 
-type Scope = "full" | "workspaces" | "affected";
+/** The API image also installs from the root lockfile and every workspace manifest. */
+const API_IMAGE_INPUTS = new RegExp(
+    [
+        /^\.dockerignore$/,
+        /^Dockerfile\.api$/,
+        /^package-lock\.json$/,
+        /^(apps|packages)\/[^/]+\/package\.json$/,
+    ]
+        .map(({ source }) => source)
+        .join("|")
+);
+
+/** "full" also builds the PocketBase image, which no workspace covers. */
+type Scope = "full" | "all-workspaces" | "affected";
 
 /** Without a diff to compare, or when CI itself changes, everything runs. */
 export function validationScope(paths: readonly string[] | undefined): Scope {
@@ -14,7 +27,7 @@ export function validationScope(paths: readonly string[] | undefined): Scope {
     return paths.some((path) =>
         [".gitignore", ".nvmrc", "package.json"].includes(path)
     )
-        ? "workspaces"
+        ? "all-workspaces"
         : "affected";
 }
 
@@ -29,13 +42,7 @@ export function planValidation(
     const migrations = changed(/^pocketbase\/migrations\//);
 
     const images = [];
-    // The API image also installs from the root lockfile and every workspace manifest.
-    if (
-        selected.includes("@beets/api") ||
-        changed(
-            /^(\.dockerignore|Dockerfile\.api|package-lock\.json|(apps|packages)\/[^/]+\/package\.json)$/
-        )
-    ) {
+    if (selected.includes("@beets/api") || changed(API_IMAGE_INPUTS)) {
         images.push("api");
     }
     if (
@@ -61,7 +68,7 @@ export function planValidation(
 function selectWorkspaces(scope: Scope, base = ""): string[] {
     const { devDependencies } = JSON.parse(
         readFileSync("package.json", "utf8")
-    );
+    ) as { devDependencies: { turbo: string } };
     const args = [
         "exec",
         "--yes",

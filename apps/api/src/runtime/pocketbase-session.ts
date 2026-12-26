@@ -97,7 +97,7 @@ class PocketbaseSession {
                 { enabled?: unknown; maxRequests?: unknown } | undefined;
 
             return batch?.enabled === true &&
-                Values.positiveInteger(batch.maxRequests)
+                Values.isPositiveInteger(batch.maxRequests)
                 ? Task.resolve(settings)
                 : Task.reject<Record<string, unknown>, DependencyError>({
                       kind: "batch-disabled",

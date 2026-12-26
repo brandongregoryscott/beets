@@ -6,6 +6,7 @@ import Task from "true-myth/task";
 import { describe, expect, it } from "vitest";
 import { MockSongService } from "../../test/mocks/index.js";
 import { createControllerTestApp } from "../../test/support/create-controller-test-app.js";
+import { closeServer } from "../../test/support/start-test-app.js";
 import { SongController } from "../songs/song-controller.js";
 import { SongService } from "../songs/song-service.js";
 
@@ -75,12 +76,7 @@ describe("AuthoringGuard", () => {
                 }
             } finally {
                 await runtime.stop();
-                server.closeAllConnections();
-                await new Promise<void>((resolve, reject) =>
-                    server.close((error) =>
-                        error == null ? resolve() : reject(error)
-                    )
-                );
+                await closeServer(server);
             }
         }
     );

@@ -5,9 +5,9 @@ import { Values } from "./values.js";
 class PlaylistDocument {
     static parse(input: unknown): Playlist {
         if (
-            !Values.record(input) ||
+            !Values.isRecord(input) ||
             !SongDocument.validId(input.id) ||
-            !Values.text(input.name) ||
+            !Values.isText(input.name) ||
             input.name.length > 200 ||
             !Array.isArray(input.songIds) ||
             input.songIds.length > 10000 ||

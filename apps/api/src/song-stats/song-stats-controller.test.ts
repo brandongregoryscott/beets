@@ -1,11 +1,13 @@
 import type { Server } from "node:http";
 import { ApiRoutes } from "@beets/common";
-import { once } from "node:events";
 import Task from "true-myth/task";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MockSongStatsStore } from "../../test/mocks/index.js";
 import { createControllerTestApp } from "../../test/support/create-controller-test-app.js";
-import { listeningUrl } from "../../test/support/start-test-app.js";
+import {
+    closeServer,
+    listeningUrl,
+} from "../../test/support/start-test-app.js";
 import { SongStatsEvents } from "../realtime/song-stats-events.js";
 import { SongStatsController } from "./song-stats-controller.js";
 import { SongStatsService } from "./song-stats-service.js";
@@ -33,9 +35,7 @@ describe("SongStatsController", () => {
 
     afterEach(async () => {
         await runtime.stop();
-        server.close();
-        server.closeAllConnections();
-        await once(server, "close");
+        await closeServer(server);
     });
 
     it("rejects an invalid Song ID", async () => {

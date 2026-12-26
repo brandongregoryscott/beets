@@ -1,76 +1,73 @@
-import { isEmpty, isNumber, isString } from "lodash-es";
+import { isArray, isEmpty, isNumber, isObjectLike, isString } from "lodash-es";
 
 type Check = (value: unknown) => boolean;
 
-/** Checks for untrusted JSON, shared by every document parser. */
-const Values = {
-    count,
-    dictionary,
-    finite,
-    list,
-    nonnegative,
-    oneOf,
-    optional,
-    positive,
-    positiveInteger,
-    record,
-    text,
-    unit,
-};
+/**
+ * Type guards for untrusted JSON, shared by every document parser. They take no
+ * `this`, so they can be passed as callbacks.
+ */
+class Values {
+    /** A nonnegative integer. */
+    static isCount(this: void, value: unknown): value is number {
+        return Values.isNonnegative(value) && Number.isSafeInteger(value);
+    }
 
-/** A nonnegative integer. */
-function count(value: unknown): value is number {
-    return nonnegative(value) && Number.isSafeInteger(value);
-}
+    static isFinite(this: void, value: unknown): value is number {
+        return isNumber(value) && Number.isFinite(value);
+    }
 
-function dictionary(value: unknown, check: Check): boolean {
-    return record(value) && Object.values(value).every(check);
-}
+    /** An array whose entries all pass a check. */
+    static isListOf(
+        this: void,
+        value: unknown,
+        check: Check
+    ): value is unknown[] {
+        return isArray(value) && value.every((entry) => check(entry));
+    }
 
-function finite(value: unknown): value is number {
-    return isNumber(value) && Number.isFinite(value);
-}
+    static isNonnegative(this: void, value: unknown): value is number {
+        return Values.isFinite(value) && value >= 0;
+    }
 
-function list(value: unknown, check: Check): value is unknown[] {
-    return Array.isArray(value) && value.every((entry) => check(entry));
-}
+    /** Whether a value is one of a constant object's values. */
+    static isOneOf<T extends string>(
+        this: void,
+        options: Readonly<Record<string, T>>,
+        value: unknown
+    ): value is T {
+        return Object.values(options).some((option) => option === value);
+    }
 
-function nonnegative(value: unknown): value is number {
-    return finite(value) && value >= 0;
-}
+    /** Undefined, or a value that passes a check. */
+    static isOptional(this: void, value: unknown, check: Check): boolean {
+        return value === undefined || check(value);
+    }
 
-/** Whether a value is one of a constant object's values. */
-function oneOf<T extends string>(
-    options: Readonly<Record<string, T>>,
-    value: unknown
-): value is T {
-    return Object.values(options).some((option) => option === value);
-}
+    static isPositive(this: void, value: unknown): value is number {
+        return Values.isFinite(value) && value > 0;
+    }
 
-function optional(value: unknown, check: Check): boolean {
-    return value === undefined || check(value);
-}
+    static isPositiveInteger(this: void, value: unknown): value is number {
+        return Values.isPositive(value) && Number.isSafeInteger(value);
+    }
 
-function positive(value: unknown): value is number {
-    return finite(value) && value > 0;
-}
+    /** An object other than an array. */
+    static isRecord(
+        this: void,
+        value: unknown
+    ): value is Record<string, unknown> {
+        return isObjectLike(value) && !isArray(value);
+    }
 
-function positiveInteger(value: unknown): value is number {
-    return positive(value) && Number.isSafeInteger(value);
-}
+    /** A string with something other than whitespace in it. */
+    static isText(this: void, value: unknown): value is string {
+        return isString(value) && !isEmpty(value.trim());
+    }
 
-function record(value: unknown): value is Record<string, unknown> {
-    return value != null && typeof value === "object" && !Array.isArray(value);
-}
-
-/** A string with something other than whitespace in it. */
-function text(value: unknown): value is string {
-    return isString(value) && !isEmpty(value.trim());
-}
-
-/** A number from 0 to 1. */
-function unit(value: unknown): value is number {
-    return nonnegative(value) && value <= 1;
+    /** A number from 0 to 1. */
+    static isUnit(this: void, value: unknown): value is number {
+        return Values.isNonnegative(value) && value <= 1;
+    }
 }
 
 export { Values };

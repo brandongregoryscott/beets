@@ -31,11 +31,17 @@ test("a workspace manifest change rebuilds the API image", () => {
     deepStrictEqual(images, ["api"]);
 });
 
+test("root config changes select every workspace", () => {
+    equal(validationScope(["package.json"]), "all-workspaces");
+});
+
+test("other changes select only affected workspaces", () => {
+    equal(validationScope(["apps/web/src/app.ts"]), "affected");
+});
+
 test("CI changes and unknown history select full validation", () => {
     equal(validationScope([".github/workflows/ci.mts"]), "full");
     equal(validationScope(undefined), "full");
-    equal(validationScope(["package.json"]), "workspaces");
-    equal(validationScope(["apps/web/src/app.ts"]), "affected");
     deepStrictEqual(planValidation(undefined, ["@beets/api", "@beets/web"]), {
         packages: "@beets/api @beets/web",
         integration: "@beets/api",

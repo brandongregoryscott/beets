@@ -94,7 +94,7 @@ class SongStatsService {
             `${config.API_URL}${ApiRoutes.songStatsEvents(songId)}`,
             ApiEvents.SongStats,
             (change) => {
-                if (Values.record(change) && change.songId === songId) {
+                if (Values.isRecord(change) && change.songId === songId) {
                     onChange();
                 }
             }
@@ -112,7 +112,7 @@ class SongStatsService {
             const raw = localStorage.getItem(STORAGE_KEY);
             const parsed: unknown = raw == null ? undefined : JSON.parse(raw);
 
-            if (Values.record(parsed)) {
+            if (Values.isRecord(parsed)) {
                 for (const [songId, value] of Object.entries(parsed)) {
                     store.set(songId, this.#normalizeInteraction(value));
                 }
@@ -140,11 +140,11 @@ class SongStatsService {
     }
 
     static #normalizeInteraction(value: unknown): SongInteractionRecord {
-        const record = Values.record(value) ? value : {};
+        const record = Values.isRecord(value) ? value : {};
 
         return {
             disliked: record.disliked === true,
-            lastListenAt: Values.nonnegative(record.lastListenAt)
+            lastListenAt: Values.isNonnegative(record.lastListenAt)
                 ? record.lastListenAt
                 : 0,
             liked: record.liked === true,
@@ -245,11 +245,11 @@ class SongStatsService {
 /** Counters are nonnegative integers; a transport success is not a valid DTO. */
 function isSongStats(value: unknown): value is SongStats {
     return (
-        Values.record(value) &&
+        Values.isRecord(value) &&
         isString(value.songId) &&
-        Values.count(value.likes) &&
-        Values.count(value.dislikes) &&
-        Values.count(value.listens)
+        Values.isCount(value.likes) &&
+        Values.isCount(value.dislikes) &&
+        Values.isCount(value.listens)
     );
 }
 

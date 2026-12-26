@@ -123,11 +123,11 @@ class SongStatsStore {
 
     #decode(value: unknown, expectedId: string, write = false) {
         if (
-            Values.record(value) &&
+            Values.isRecord(value) &&
             value.songId === expectedId &&
-            Values.count(value.likes) &&
-            Values.count(value.dislikes) &&
-            Values.count(value.listens)
+            Values.isCount(value.likes) &&
+            Values.isCount(value.dislikes) &&
+            Values.isCount(value.listens)
         ) {
             const { dislikes, likes, listens } = value;
 

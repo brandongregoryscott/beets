@@ -180,14 +180,14 @@ describe("Bundle", () => {
             await writeFile(file, "");
             await expect(Bundle.read(root)).rejects.toThrow(/nonempty/);
         });
-    });
 
-    it("accepts the committed demo content", async () => {
-        const demo = await Bundle.read(
-            resolve(import.meta.dirname, "../../demo")
-        );
+        it("accepts the committed demo content", async () => {
+            const demo = await Bundle.read(
+                resolve(import.meta.dirname, "../../demo")
+            );
 
-        expect(demo.stations.map(({ slug }) => slug)).toEqual(["boombap"]);
+            expect(demo.stations.map(({ slug }) => slug)).toEqual(["boombap"]);
+        });
     });
 
     describe("planImport", () => {

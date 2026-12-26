@@ -66,6 +66,10 @@ const DEFAULT_SEEDS: StationSeeds = {
     valence: { max: 0.9, min: 0.3 },
 };
 
+/**
+ * Every (key, mode) pair, resolved through MusicTheory because it rewrites
+ * some spellings.
+ */
 const TONALITIES: Tonality[] = Array.from(
     { length: KEY_COUNT * MODE_COUNT },
     (_unused, index) => {
@@ -89,9 +93,7 @@ const TONALITIES: Tonality[] = Array.from(
 class SeedGenerator {
     /** Whether a recipe can name this key, such as "Db major". */
     static isKey(this: void, value: unknown): boolean {
-        return TONALITIES.some(
-            (tonality) => `${tonality.tonic} ${tonality.mode}` === value
-        );
+        return TONALITIES.some((tonality) => keyName(tonality) === value);
     }
 
     static isMode(value: string): boolean {
@@ -170,6 +172,13 @@ class SeedGenerator {
     }
 }
 
+/** The name a recipe uses for a tonality, such as "Db major". */
+function keyName(tonality: Tonality): string {
+    const { mode, tonic } = tonality;
+
+    return `${tonic} ${mode}`;
+}
+
 function pickTonality(
     options: Pick<ProposeOptions, "library" | "station">,
     random: SeededRandom
@@ -180,9 +189,7 @@ function pickTonality(
     const allowed =
         keys === "from-loops"
             ? SeedGenerator.tonalitiesFor(library, station)
-            : TONALITIES.filter((tonality) =>
-                  keys.includes(`${tonality.tonic} ${tonality.mode}`)
-              );
+            : TONALITIES.filter((tonality) => keys.includes(keyName(tonality)));
 
     // A station with no loops, or none prepped yet, still needs candidates
     const pool = !isEmpty(allowed) ? allowed : TONALITIES;

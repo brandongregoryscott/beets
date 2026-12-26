@@ -107,7 +107,7 @@ class Ffmpeg {
         }
 
         if (
-            !Values.record(parsed) ||
+            !Values.isRecord(parsed) ||
             !isString(parsed.input_i) ||
             !isString(parsed.input_tp)
         ) {

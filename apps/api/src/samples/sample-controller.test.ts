@@ -1,12 +1,14 @@
 import type { Server } from "node:http";
 import { ApiRoutes } from "@beets/common";
-import { once } from "node:events";
 import { createServer } from "node:http";
 import Task from "true-myth/task";
 import { describe, afterEach, expect, it, vi } from "vitest";
 import { MockSampleService } from "../../test/mocks/index.js";
 import { createControllerTestApp } from "../../test/support/create-controller-test-app.js";
-import { listeningUrl } from "../../test/support/start-test-app.js";
+import {
+    closeServer,
+    listeningUrl,
+} from "../../test/support/start-test-app.js";
 import { SampleController } from "./sample-controller.js";
 import { SampleService } from "./sample-service.js";
 
@@ -25,13 +27,7 @@ describe("SampleController", () => {
     async function listen(server: Server) {
         const url = await listeningUrl(server);
 
-        cleanups.push(async () => {
-            const closed = once(server, "close");
-
-            server.close();
-            server.closeAllConnections();
-            await closed;
-        });
+        cleanups.push(() => closeServer(server));
 
         return url;
     }

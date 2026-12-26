@@ -64,7 +64,7 @@ class Library {
             throw error;
         }
 
-        if (!Values.record(parsed)) {
+        if (!Values.isRecord(parsed)) {
             throw new Error("Sample overrides must be an object");
         }
 
@@ -122,7 +122,7 @@ function validateOverride(
     id: string,
     input: unknown
 ): asserts input is SampleOverride {
-    if (!Values.record(input)) {
+    if (!Values.isRecord(input)) {
         throw new Error(`${id}: override must be an object`);
     }
 
@@ -132,39 +132,39 @@ function validateOverride(
         switch (field) {
             case "bank":
             case "group":
-                valid = Values.text(value);
+                valid = Values.isText(value);
                 break;
             case "bars":
-                valid = value === null || Values.positiveInteger(value);
+                valid = value === null || Values.isPositiveInteger(value);
                 break;
             case "fitStrategy":
-                valid = Values.oneOf(FitStrategies, value);
+                valid = Values.isOneOf(FitStrategies, value);
                 break;
             case "gain":
-                valid = Values.finite(value);
+                valid = Values.isFinite(value);
                 break;
             case "key":
             case "mode":
             case "pitch":
-                valid = value === null || Values.text(value);
+                valid = value === null || Values.isText(value);
                 break;
             case "role":
-                valid = Values.oneOf(DrumRoles, value);
+                valid = Values.isOneOf(DrumRoles, value);
                 break;
             case "slices":
                 valid =
                     Array.isArray(value) &&
                     value.every(
                         (offset, index) =>
-                            Values.nonnegative(offset) &&
+                            Values.isNonnegative(offset) &&
                             (index === 0 || offset > value[index - 1])
                     );
                 break;
             case "tags":
-                valid = Values.list(value, Values.text);
+                valid = Values.isListOf(value, Values.isText);
                 break;
             case "type":
-                valid = Values.oneOf(SampleTypes, value);
+                valid = Values.isOneOf(SampleTypes, value);
                 break;
             default:
                 throw new Error(`${id}: unsupported override field ${field}`);

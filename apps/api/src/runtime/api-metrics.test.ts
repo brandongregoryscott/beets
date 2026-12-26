@@ -3,6 +3,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterEach, describe, expect, it } from "vitest";
+import { closeServer } from "../../test/support/start-test-app.js";
 import { ApiMetrics } from "./api-metrics.js";
 
 const servers: Server[] = [];
@@ -22,22 +23,10 @@ async function serve(app: Express) {
 describe("ApiMetrics", () => {
     afterEach(async () => {
         await Promise.all(
-            servers.splice(0).map(
-                (server) =>
-                    new Promise<void>((resolve, reject) => {
-                        if (!server.listening) {
-                            resolve();
-
-                            return;
-                        }
-
-                        server.close((error) =>
-                            error == null ? resolve() : reject(error)
-                        );
-
-                        server.closeAllConnections();
-                    })
-            )
+            servers
+                .splice(0)
+                .filter((server) => server.listening)
+                .map((server) => closeServer(server))
         );
     });
 

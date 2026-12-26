@@ -10,11 +10,11 @@ import { SeedGenerator } from "./seed-generator.ts";
 /** Throws an error naming the field when a value is not usable. */
 type Check = (value: unknown, path: string) => void;
 
-const text = matches(Values.text);
+const text = matches(Values.isText);
 
-const unit = matches(Values.unit);
+const unit = matches(Values.isUnit);
 
-const level = matches(Values.nonnegative);
+const level = matches(Values.isNonnegative);
 
 const subdiv = matches(
     (value) => isString(value) && PatternEngine.isSubdivision(value)
@@ -49,7 +49,7 @@ const LAYERS = {
         ),
         humanize: optional(unit),
         roles: optional(
-            filledList(matches((value) => Values.oneOf(DrumRoles, value)))
+            filledList(matches((value) => Values.isOneOf(DrumRoles, value)))
         ),
         subdiv: optional(subdiv),
         swing: optional(unit),
@@ -66,11 +66,11 @@ const LAYERS = {
 
 const RECIPE = fields({
     arrangement: fields({
-        intro: matches(Values.count),
-        measures: range(Values.positiveInteger),
-        outro: matches(Values.count),
+        intro: matches(Values.isCount),
+        measures: range(Values.isPositiveInteger),
+        outro: matches(Values.isCount),
     }),
-    bpm: matches(Values.positive),
+    bpm: matches(Values.isPositive),
     fadeOutDuration: level,
     id: text,
     layers: fields(
@@ -86,7 +86,7 @@ const RECIPE = fields({
     sections: optional(
         fields({
             arc: filledList(text),
-            bars: matches(Values.positiveInteger),
+            bars: matches(Values.isPositiveInteger),
             kinds: dictionary(
                 fields({
                     layers: list(
@@ -101,7 +101,7 @@ const RECIPE = fields({
     ),
     seeds: optional(
         fields({
-            energy: range(Values.unit),
+            energy: range(Values.isUnit),
             keys: optional((value, path) => {
                 if (value !== "from-loops") {
                     filledList(matches(SeedGenerator.isKey))(value, path);
@@ -115,13 +115,13 @@ const RECIPE = fields({
                     degrees: filledList(
                         matches(
                             (value) =>
-                                Values.positiveInteger(value) && value <= 7
+                                Values.isPositiveInteger(value) && value <= 7
                         )
                     ),
                     weight: optional(level),
                 })
             ),
-            valence: range(Values.unit),
+            valence: range(Values.isUnit),
         })
     ),
 });
@@ -247,7 +247,7 @@ function range(accepts: (value: unknown) => value is number): Check {
 }
 
 function record(value: unknown, path: string): Record<string, unknown> {
-    if (!Values.record(value)) {
+    if (!Values.isRecord(value)) {
         throw new Error(`${path} must be an object`);
     }
 

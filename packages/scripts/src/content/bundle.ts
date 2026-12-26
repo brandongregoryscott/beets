@@ -54,7 +54,7 @@ class Bundle {
 
     static parse(input: unknown): ContentBundle {
         if (
-            !Values.record(input) ||
+            !Values.isRecord(input) ||
             input.schemaVersion !== 1 ||
             !Array.isArray(input.samples) ||
             !Array.isArray(input.songs) ||
@@ -68,9 +68,9 @@ class Bundle {
 
         const samples = input.samples.map((value: unknown): BundleSample => {
             if (
-                !Values.record(value) ||
+                !Values.isRecord(value) ||
                 !SongDocument.validId(value.id) ||
-                !Values.text(value.name) ||
+                !Values.isText(value.name) ||
                 value.name.length > 500 ||
                 value.audio !== `audio/${value.id}.mp3` ||
                 !isString(value.filename) ||

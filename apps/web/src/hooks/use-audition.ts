@@ -8,13 +8,6 @@ const controls = {
     play: (sample: PreparedSample, options?: AuditionOptions) => {
         void SampleAudition.play(sample, options);
     },
-    playAgainstDrone: (
-        sample: PreparedSample,
-        key: string,
-        mode: null | string
-    ) => {
-        void SampleAudition.play(sample, { drone: { key, mode } });
-    },
     stop: () => SampleAudition.stop(),
     /** Plays a sample, or stops it if it is the one already playing. */
     toggle: (sample: PreparedSample, options?: AuditionOptions) => {

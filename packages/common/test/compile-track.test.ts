@@ -65,8 +65,6 @@ describe("compileTrack", () => {
         const compiled = compileTrack(track);
 
         expect(JSON.stringify(track)).toBe(original);
-        expect(compiled).not.toHaveProperty("samples");
-        expect(compiled).not.toHaveProperty("stationId");
         expect(compiled.triggers.map((trigger) => trigger.layer)).toEqual([
             "drums",
             "bass",

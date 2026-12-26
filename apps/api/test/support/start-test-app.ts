@@ -20,15 +20,20 @@ async function startTestApp(
     return {
         ...runtime,
         close: async () => {
-            const closed = once(server, "close");
-
             await runtime.stop();
-            server.close();
-            server.closeAllConnections();
-            await closed;
+            await closeServer(server);
         },
         url,
     };
+}
+
+/** Stops a listening server, dropping any connections still open. */
+async function closeServer(server: Server): Promise<void> {
+    const closed = once(server, "close");
+
+    server.close();
+    server.closeAllConnections();
+    await closed;
 }
 
 async function listeningUrl(server: Server): Promise<string> {
@@ -43,5 +48,5 @@ async function listeningUrl(server: Server): Promise<string> {
     return `http://127.0.0.1:${address.port}`;
 }
 
-export { listeningUrl, startTestApp };
+export { closeServer, listeningUrl, startTestApp };
 export type { TestApp };
