@@ -11,14 +11,14 @@ import { describe, expect, it } from "vitest";
 import { TrackSeedFactory } from "../test/factories/index.ts";
 import { ProductionFixture } from "../test/production-fixture.ts";
 import { readJsonFile } from "../utilities/read-json-file.ts";
-import { validStation } from "../utilities/valid-station.ts";
 import { generateSong, generationLibrary } from "./generate-song.ts";
 import { Producer } from "./producer.ts";
 import { SeedGenerator } from "./seed-generator.ts";
+import { StationRecipe } from "./station-recipe.ts";
 
 describe("generateSong and generationLibrary", () => {
     it("generates editable DB sample references with the same timing, slices and rates as the producer", () => {
-        const { options } = ProductionFixture.build(false);
+        const options = ProductionFixture.build();
         const samples = uploadedSamples(Object.values(options.library));
         const seed = TrackSeedFactory.build({ bpm: 93 });
         const generated = generateSong({
@@ -170,7 +170,7 @@ describe("generateSong and generationLibrary", () => {
 function loadRecipe(stationId: string) {
     return readJsonFile(
         resolve(import.meta.dirname, `../../config/stations/${stationId}.json`),
-        validStation
+        StationRecipe.parse
     );
 }
 

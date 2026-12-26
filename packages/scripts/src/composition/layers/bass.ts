@@ -2,8 +2,7 @@ import type { SampleTrigger } from "@beets/common";
 import * as Tonal from "@tonaljs/tonal";
 import { isEmpty } from "lodash-es";
 import type { BassLayer } from "../../types/index.ts";
-import type { BassLine } from "../../types/production-preview.ts";
-import type { LayerOptions, LayerResult } from "./layer-context.ts";
+import type { LayerOptions } from "./layer-context.ts";
 import { CoreUtils } from "../../utilities/core-utils.ts";
 import { SeededRandom } from "../../utilities/seeded-random.ts";
 import { PatternEngine } from "../pattern-engine.ts";
@@ -13,9 +12,7 @@ import { eachBar } from "./layer-context.ts";
 const BASS_SALT = 17;
 
 class Bass {
-    static compose(
-        options: LayerOptions<BassLayer>
-    ): LayerResult<BassLine> | undefined {
+    static compose(options: LayerOptions<BassLayer>): SampleTrigger[] {
         const triggers: SampleTrigger[] = [];
         const { context, layer, library, sections, startMeasure, station } =
             options;
@@ -30,13 +27,13 @@ class Bass {
             ];
 
         if (pattern == null) {
-            return undefined;
+            return [];
         }
 
         const progression = context.chordProgression;
 
         if (isEmpty(progression)) {
-            return undefined;
+            return [];
         }
 
         const bassPool = SamplePools.bass(library, station);
@@ -45,26 +42,12 @@ class Bass {
         );
 
         if (sample == null) {
-            return undefined;
+            return [];
         }
 
         // rootPitch is only a fallback for samples prep could not read a pitch
         // off.
         const rootPitch = sample.pitch ?? layer.rootPitch ?? "C";
-        const roots = progression.flatMap((degree) => {
-            const root = context.notesInScale[degree - 1];
-
-            return root == null ? [] : [root];
-        });
-        const preview: BassLine = {
-            pattern,
-            patternCount: layer.patterns.length,
-            poolSize: bassPool.length,
-            rootPitch,
-            roots,
-            sampleId: sample.id,
-            transposes: roots.map((root) => semitonesBetween(rootPitch, root)),
-        };
 
         eachBar(sections, "bass", (measure) => {
             const scaleDegree = progression[measure % progression.length];
@@ -87,7 +70,7 @@ class Bass {
             );
         });
 
-        return { preview, triggers };
+        return triggers;
     }
 }
 

@@ -1,4 +1,4 @@
-import { isEmpty, isNumber, isString, omit, sortBy } from "lodash-es";
+import { isEmpty, isNumber, isString, sortBy } from "lodash-es";
 import type { CompiledTrack } from "./compiled-track.js";
 import type { CompiledTrigger } from "./compiled-trigger.js";
 import type { Track } from "./track.js";
@@ -8,11 +8,8 @@ import type { Track } from "./track.js";
  * or sample selection. Callers retain their input; mute/solo filters the result.
  */
 function compileTrack(track: CompiledTrack | Track): CompiledTrack {
-    const playback =
-        "stationId" in track ? omit(track, ["samples", "stationId"]) : track;
-
     return {
-        ...playback,
+        ...track,
         ambience: track.ambience.map((bed) => ({
             ...bed,
             fadeSeconds: bed.fadeSeconds ?? 30 / track.bpm,

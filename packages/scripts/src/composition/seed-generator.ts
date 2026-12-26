@@ -12,7 +12,10 @@ import { weightedIndex } from "../utilities/weighted-index.ts";
 import { KeyCompatibility } from "./key-compatibility.ts";
 import { MusicTheory } from "./music-theory.ts";
 
-/** Every key and mode a TrackSeed can name, resolved to what it sounds like. */
+/**
+ * Every key and mode a TrackSeed can name, resolved through MusicTheory because
+ * it rewrites some spellings.
+ */
 type Tonality = {
     /** TrackSeed.key, 1-12 */
     keyNum: number;
@@ -84,6 +87,17 @@ const TONALITIES: Tonality[] = Array.from(
 
 /** Proposes track seeds for a station, stable by recipe ID and index. */
 class SeedGenerator {
+    /** Whether a recipe can name this key, such as "Db major". */
+    static isKey(this: void, value: unknown): boolean {
+        return TONALITIES.some(
+            (tonality) => `${tonality.tonic} ${tonality.mode}` === value
+        );
+    }
+
+    static isMode(value: string): boolean {
+        return Object.hasOwn(DEFAULT_MODES, value);
+    }
+
     static propose(options: ProposeOptions): TrackSeed[] {
         const { count, library, offset = 0, station } = options;
 
@@ -124,10 +138,6 @@ class SeedGenerator {
         };
     }
 
-    /**
-     * Every (key, mode) pair, resolved through MusicTheory because it rewrites
-     * some spellings.
-     */
     /** The tonalities a station's loops can serve, by parent scale. */
     static tonalitiesFor(
         library: Record<string, PreparedSample>,

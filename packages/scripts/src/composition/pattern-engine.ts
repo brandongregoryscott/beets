@@ -91,6 +91,10 @@ class PatternEngine {
         return hits;
     }
 
+    static isSubdivision(value: string): boolean {
+        return Object.hasOwn(SUBDIV_TICKS, value);
+    }
+
     /**
      * Ticks to a bars:beats:sixteenths string. Sixteenths may be fractional.
      */

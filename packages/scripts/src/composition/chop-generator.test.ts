@@ -170,22 +170,18 @@ describe("ChopGenerator and ChopProfiles", () => {
     });
 
     describe("ChopProfiles", () => {
-        it("exposes the genres it knows", () => {
-            expect(ChopProfiles.names).toEqual(["boombap", "hip-hop"]);
-        });
-
         it("has no profile for an unknown genre", () => {
             expect(ChopProfiles.forGenre("polka")).toBeUndefined();
         });
 
         it("covers a full bar of sixteenths", () => {
-            ChopProfiles.names.forEach((genre) => {
+            ["boombap", "hip-hop"].forEach((genre) => {
                 expect(requireProfile(genre).steps).toHaveLength(16);
             });
         });
 
         it("keeps every density band satisfiable", () => {
-            ChopProfiles.names.forEach((genre) => {
+            ["boombap", "hip-hop"].forEach((genre) => {
                 const profile = requireProfile(genre);
 
                 expect(profile.minDensity).toBeLessThan(profile.maxDensity);

@@ -7,8 +7,9 @@ import type { StationConfig, TrackSeed } from "../types/index.ts";
 import { Producer } from "./producer.ts";
 import { SamplePools } from "./sample-pools.ts";
 import { SeedGenerator } from "./seed-generator.ts";
+import { StationRecipe } from "./station-recipe.ts";
 
-type StationRecipeModule = { default: StationConfig };
+type StationRecipeModule = { default: unknown };
 
 describe("station recipes", () => {
     const STATION_IDS = ["lofi", "boombap"];
@@ -66,7 +67,8 @@ describe("station recipes", () => {
         const recipes = await Promise.all(
             STATION_IDS.map((id) =>
                 import(`../../config/stations/${id}.json`).then(
-                    (module: StationRecipeModule) => module.default
+                    (module: StationRecipeModule) =>
+                        StationRecipe.parse(module.default)
                 )
             )
         );

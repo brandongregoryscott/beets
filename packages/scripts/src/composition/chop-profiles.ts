@@ -53,10 +53,6 @@ class ChopProfiles {
     static forGenre(genre: string): ChopProfile | undefined {
         return PROFILES[genre];
     }
-
-    static get names(): string[] {
-        return Object.keys(PROFILES);
-    }
 }
 
 export { ChopProfiles };

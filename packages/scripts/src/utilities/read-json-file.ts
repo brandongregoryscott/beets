@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 /** Keep filesystem failures intact and identify invalid source documents. */
 async function readJsonFile<T>(
     path: string,
-    accepts: (input: unknown) => input is T
+    parse: (input: unknown) => T
 ): Promise<T> {
     const contents = await readFile(path, "utf8");
     let input: unknown;
@@ -14,11 +14,13 @@ async function readJsonFile<T>(
         throw new Error(`Invalid JSON in ${path}`, { cause });
     }
 
-    if (!accepts(input)) {
-        throw new Error(`Invalid document shape in ${path}`);
+    try {
+        return parse(input);
+    } catch (cause) {
+        throw new Error(`Invalid ${path}: ${(cause as Error).message}`, {
+            cause,
+        });
     }
-
-    return input;
 }
 
 export { readJsonFile };

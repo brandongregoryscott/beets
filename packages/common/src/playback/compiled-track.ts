@@ -12,14 +12,6 @@ type CompiledTrack = {
     layerMix?: readonly SongLayerMix[];
     swing: 0;
     triggers: CompiledTrigger[];
-} & Omit<
-    Track,
-    | "ambience"
-    | "durationSeconds"
-    | "samples"
-    | "stationId"
-    | "swing"
-    | "triggers"
->;
+} & Omit<Track, "ambience" | "durationSeconds" | "swing" | "triggers">;
 
 export type { CompiledTrack, SongLayerMix };

@@ -1,7 +1,7 @@
+import type { SampleTrigger } from "@beets/common";
 import { isEmpty } from "lodash-es";
-import type { LayerDescriptions } from "../../types/production-preview.ts";
 import type { StationConfig } from "../../types/station.ts";
-import type { LayerOptions, LayerResult } from "./layer-context.ts";
+import type { LayerOptions } from "./layer-context.ts";
 import { SeededRandom } from "../../utilities/seeded-random.ts";
 import { PatternEngine } from "../pattern-engine.ts";
 import { SamplePools } from "../sample-pools.ts";
@@ -21,14 +21,14 @@ const OFF_STEPS = [2, 4, 6, 7, 8, 10, 12, 14];
 class Fx {
     static compose(
         options: LayerOptions<NonNullable<StationConfig["layers"]["fx"]>>
-    ): LayerResult<NonNullable<LayerDescriptions["fx"]>> {
+    ): SampleTrigger[] {
         const { context, layer, library, sections, startMeasure, station } =
             options;
         const pool = SamplePools.fx(library, station);
         const hits: FxPlacement[] = [];
 
         if (isEmpty(pool)) {
-            return { preview: { hits: [], poolSize: 0 }, triggers: [] };
+            return [];
         }
 
         const random = new SeededRandom(context.seed + FX_SALT);
@@ -67,26 +67,16 @@ class Fx {
             }
         }
 
-        return {
-            preview: {
-                hits: hits.map(({ measure, sampleId, step }) => ({
-                    measure,
-                    sampleId,
-                    step,
-                })),
-                poolSize: pool.length,
-            },
-            triggers: hits.map((hit) => ({
-                layer: "fx",
-                offset: 0,
-                sampleId: hit.sampleId,
-                time: PatternEngine.tickToTransportTime(
-                    hit.step * TICKS_PER_STEP,
-                    startMeasure + hit.measure
-                ),
-                velocity: hit.velocity,
-            })),
-        };
+        return hits.map((hit) => ({
+            layer: "fx",
+            offset: 0,
+            sampleId: hit.sampleId,
+            time: PatternEngine.tickToTransportTime(
+                hit.step * TICKS_PER_STEP,
+                startMeasure + hit.measure
+            ),
+            velocity: hit.velocity,
+        }));
     }
 }
 

@@ -4,9 +4,6 @@ type EnvelopeShape = {
     /** Seconds from start until the signal first reaches 80% of its peak */
     attackSeconds: number;
 
-    /** Peak RMS across the whole signal */
-    peak: number;
-
     /** Fraction of windows sitting above 30% of the peak */
     sustainRatio: number;
 
@@ -30,7 +27,6 @@ class Envelope {
         if (isEmpty(rms)) {
             return {
                 attackSeconds: 0,
-                peak: 0,
                 sustainRatio: 0,
                 tailSeconds: 0,
             };
@@ -42,7 +38,6 @@ class Envelope {
         if (peak <= 0) {
             return {
                 attackSeconds: 0,
-                peak: 0,
                 sustainRatio: 0,
                 tailSeconds: rms.length * secondsPerWindow,
             };
@@ -64,7 +59,6 @@ class Envelope {
 
         return {
             attackSeconds: Math.max(0, attackIndex) * secondsPerWindow,
-            peak,
             sustainRatio: sustained / rms.length,
             tailSeconds: (rms.length - 1 - lastAudible) * secondsPerWindow,
         };

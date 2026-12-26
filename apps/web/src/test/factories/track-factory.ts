@@ -10,8 +10,6 @@ const TrackFactory = Factory.define<Track>(() => ({
     mode: "major",
     numMeasures: 4,
     sampleIds: [],
-    samples: {},
-    stationId: "test-station",
     swing: 0,
     title: "test-track",
     triggers: [],

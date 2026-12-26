@@ -1,16 +1,13 @@
 import type { SampleTrigger } from "@beets/common";
 import type { LoopsLayer } from "../../types/index.ts";
-import type { LoopChoice } from "../../types/production-preview.ts";
-import type { LayerOptions, LayerResult } from "./layer-context.ts";
+import type { LayerOptions } from "./layer-context.ts";
 import { SeededRandom } from "../../utilities/seeded-random.ts";
 import { SamplePools } from "../sample-pools.ts";
 
 const LOOP_SALT = 41;
 
 class Loops {
-    static compose(
-        options: LayerOptions<LoopsLayer>
-    ): LayerResult<LoopChoice> | undefined {
+    static compose(options: LayerOptions<LoopsLayer>): SampleTrigger[] {
         const triggers: SampleTrigger[] = [];
         const {
             bpm,
@@ -32,14 +29,12 @@ class Loops {
         const loopBars = loop?.bars;
 
         if (loop == null || loopBars == null) {
-            return undefined;
+            return [];
         }
 
         // Loops are rendered at the station's tempo; adjust the rate so they
         // fill the track's bars.
         const rate = bpm / station.bpm;
-
-        let repeats = 0;
 
         sections
             .filter((section) => section.layers.includes("loops"))
@@ -51,7 +46,6 @@ class Loops {
                     bar + loopBars <= section.bars;
                     bar += loopBars
                 ) {
-                    repeats++;
                     triggers.push({
                         layer: "loops",
                         offset: 0,
@@ -63,16 +57,7 @@ class Loops {
                 }
             });
 
-        const preview: LoopChoice = {
-            bars: loopBars,
-            candidateCount: candidates.length,
-            key: loop.key ?? context.tonic,
-            rate,
-            repeats,
-            sampleId: loop.id,
-        };
-
-        return { preview, triggers };
+        return triggers;
     }
 }
 
