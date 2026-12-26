@@ -1,0 +1,17 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema.json",
+    "workspaces": {
+        ".": {
+            "entry": [
+                ".github/workflows/ci.mts!",
+                "pocketbase/migrations/*.js!"
+            ]
+        },
+        "apps/web": {
+            "ignore": ["src/generated/**"]
+        },
+        "packages/scripts": {
+            "entry": ["src/{cli/commands,prepare-runtime}.ts!"]
+        }
+    }
+}

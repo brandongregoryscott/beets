@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1
+ARG NODE_VERSION=26.12.1
+FROM node:${NODE_VERSION}-bookworm-slim AS dependencies
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/package.json
+COPY apps/web/package.json apps/web/package.json
+COPY packages/common/package.json packages/common/package.json
+COPY packages/scripts/package.json packages/scripts/package.json
+COPY packages/eslint-config/package.json packages/eslint-config/package.json
+COPY packages/typescript-config/package.json packages/typescript-config/package.json
+RUN npm ci --ignore-scripts
+
+FROM dependencies AS build
+COPY turbo.json vitest.defaults.mts ./
+COPY apps/api/ apps/api/
+COPY packages/common/ packages/common/
+COPY packages/eslint-config/ packages/eslint-config/
+COPY packages/typescript-config/ packages/typescript-config/
+COPY pocketbase/test/ pocketbase/test/
+RUN npm run build:api
+
+# Install only the API's production dependency graph from the root lockfile.
+FROM dependencies AS production-dependencies
+COPY packages/scripts/src/prepare-runtime.ts packages/scripts/src/prepare-runtime.ts
+RUN node packages/scripts/src/prepare-runtime.ts /runtime
+WORKDIR /runtime
+RUN npm ci --omit=dev --ignore-scripts && npm prune --omit=dev --ignore-scripts \
+    && test ! -e node_modules/typescript && test ! -e node_modules/eslint && test ! -e node_modules/react
+
+FROM node:${NODE_VERSION}-bookworm-slim AS runtime
+ARG SOURCE_VERSION=development
+LABEL org.opencontainers.image.revision=$SOURCE_VERSION
+ENV NODE_ENV=production APP_ENV=production APP_VERSION=$SOURCE_VERSION HOST=0.0.0.0 PORT=5657
+WORKDIR /app
+COPY --from=production-dependencies /runtime/node_modules/ node_modules/
+COPY --from=production-dependencies /runtime/package.json /runtime/package-lock.json ./
+COPY --from=production-dependencies /runtime/apps/api/package.json apps/api/package.json
+COPY --from=build /app/apps/api/dist/ apps/api/dist/
+COPY --from=production-dependencies /runtime/packages/common/package.json packages/common/package.json
+COPY --from=build /app/packages/common/dist/ packages/common/dist/
+USER node
+EXPOSE 5657
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD node -e "fetch('http://127.0.0.1:5657/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node", "apps/api/dist/server.js"]

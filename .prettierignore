@@ -1,0 +1,15 @@
+**/generated/**
+**/dist/**
+**/tmp/
+**/.turbo/**
+**/tsconfig.tsbuildinfo
+api/pb_data/
+api/tmp/
+pocketbase/bin/
+pocketbase/data/
+package-lock.json
+.claude/
+.codex/
+.agents/
+.aws/
+.github/workflows/*.generated.yml

@@ -1,30 +1,38 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.js
-
-# testing
-/coverage
-
-# production
-/build
-dist
-
-# misc
+!.env.sample
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+**/tmp
+*.pem
+*.tsbuildinfo
 .DS_Store
 .env
-.env*
-
+.env.*.local
+.env.local
+.pnp.*
+.pnpm-debug.log*
+.vercel
+.yarn/*
+/.pnp
+/build
+/coverage
+api/*.exe
+api/pb
+api/pb_data/
+dist
+next-env.d.ts
+node_modules
 npm-debug.log*
+apps/web/samples-src/
 yarn-debug.log*
 yarn-error.log*
 
-.yalc
-yalc.lock
+pocketbase/bin/
+pocketbase/data/
 
-# Generated OpenAPI types file - we don't use it after parsing it into individual interfaces/types/etc
-src/generated/supabase-types.ts
+.turbo/
+.desloppify/
 
-.eslintcache
+packages/scripts/samples-src/

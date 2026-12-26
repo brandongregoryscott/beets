@@ -1,0 +1,97 @@
+{
+    "arrangement": {
+        "intro": 0,
+        "measures": {
+            "max": 24,
+            "min": 12
+        },
+        "outro": 0
+    },
+    "bpm": 82,
+    "fadeOutDuration": 10,
+    "id": "lofi",
+    "layers": {
+        "bass": {
+            "group": "bass",
+            "patterns": [
+                "x-------x-------",
+                "x-------x---x---",
+                "x---------------"
+            ],
+            "rootPitch": "C",
+            "volume": 0.7
+        },
+        "chops": {
+            "genre": "boombap"
+        },
+        "drums": {
+            "fill": 0.5,
+            "genre": "boombap",
+            "humanize": 0.12,
+            "roles": ["closed-hat", "kick", "open-hat", "snare"],
+            "subdiv": "16n",
+            "swing": 0.2,
+            "volume": 0.85
+        }
+    },
+    "name": "Lo-Fi",
+    "repitchTolerance": 0.04,
+    "sections": {
+        "arc": ["intro", "full", "groove", "break", "full", "outro"],
+        "bars": 4,
+        "kinds": {
+            "break": {
+                "layers": ["chops", "loops", "ambience", "fx"]
+            },
+            "full": {
+                "layers": ["drums", "bass", "chops", "loops", "ambience", "fx"]
+            },
+            "groove": {
+                "layers": ["drums", "bass", "loops", "ambience"]
+            },
+            "intro": {
+                "layers": ["drums", "ambience", "fx"]
+            },
+            "outro": {
+                "layers": ["drums", "loops", "ambience"]
+            }
+        }
+    },
+    "seeds": {
+        "energy": {
+            "max": 0.9,
+            "min": 0.3
+        },
+        "keys": "from-loops",
+        "progressions": [
+            {
+                "degrees": [1, 6, 4, 5],
+                "weight": 3
+            },
+            {
+                "degrees": [1, 5, 6, 4],
+                "weight": 2
+            },
+            {
+                "degrees": [2, 5, 1, 1],
+                "weight": 2
+            },
+            {
+                "degrees": [1, 4, 5, 4],
+                "weight": 2
+            },
+            {
+                "degrees": [6, 4, 1, 5],
+                "weight": 1
+            },
+            {
+                "degrees": [1, 4, 1, 5, 1, 4, 5, 1],
+                "weight": 1
+            }
+        ],
+        "valence": {
+            "max": 0.9,
+            "min": 0.25
+        }
+    }
+}

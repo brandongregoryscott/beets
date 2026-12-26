@@ -1,0 +1,11 @@
+# Local development creates its own network and opts into tunnels explicitly.
+services:
+    tunnel:
+        profiles: ["tunnels"]
+    pocketbase-tunnel:
+        profiles: ["tunnels"]
+
+networks:
+    observability:
+        external: false
+        name: ${COMPOSE_PROJECT_NAME:-beets}-observability-local
