@@ -4,7 +4,7 @@ import type {
     SongPlaybackOptions,
     CompiledTrack,
 } from "@beets/common";
-import { SongPlayback } from "@beets/common";
+import { TrackCompiler } from "@beets/common";
 import { SampleUtils } from "@/utilities/sample-utils";
 
 /** Adapt a saved Song to the existing audio engine without regeneration. */
@@ -13,7 +13,7 @@ function songTrack(
     samples: Sample[],
     options?: SongPlaybackOptions
 ): CompiledTrack {
-    const playback = SongPlayback.compile(song, options);
+    const playback = TrackCompiler.compileSong(song, options);
     const byId = new Map(samples.map((sample) => [sample.id, sample]));
     const assets = Object.fromEntries(
         playback.sampleIds.map((id) => {

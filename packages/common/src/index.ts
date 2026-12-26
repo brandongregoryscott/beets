@@ -8,7 +8,6 @@ export type * from "./playback/index.js";
 export * from "./playlist-document.js";
 export * from "./sample-document.js";
 export * from "./song-document.js";
-export * from "./song-playback.js";
 export * from "./station-document.js";
 export type * from "./types/index.js";
 export { FitStrategies, SampleTypes } from "./types/sample-metadata.js";

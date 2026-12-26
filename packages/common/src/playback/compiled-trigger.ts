@@ -1,6 +1,6 @@
 import type { SampleTrigger } from "./sample-trigger.js";
 
-/** A playback event with seconds, rates and fades resolved by compileTrack. */
+/** A playback event with seconds, rates and fades resolved by TrackCompiler. */
 type CompiledTrigger = {
     fadeIn: number;
     fadeOut: number;
