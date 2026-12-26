@@ -1,6 +1,6 @@
-import type { Track } from "@beets/common";
-import { compileTrack } from "@beets/common";
 import { describe, expect, it } from "vitest";
+import type { Track } from "../src/index.js";
+import { compileTrack } from "../src/index.js";
 
 const trackFactory = {
     build(overrides: Partial<Track> = {}): Track {

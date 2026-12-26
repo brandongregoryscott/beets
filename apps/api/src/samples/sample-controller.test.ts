@@ -45,12 +45,11 @@ describe("SampleController", () => {
         });
         const onUpstreamClose = vi.fn();
         const upstreamUrl = await listen(
-            createServer(async (_request, response) => {
+            createServer((_request, response) => {
                 response.once("close", onUpstreamClose);
                 response.writeHead(200, { "Content-Type": "audio/mpeg" });
                 response.write("first chunk");
-                await released;
-                response.end("last chunk");
+                void released.then(() => response.end("last chunk"));
             }).listen(0, "127.0.0.1")
         );
         const service = new MockSampleService();

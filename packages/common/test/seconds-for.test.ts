@@ -1,5 +1,5 @@
-import { secondsFor } from "@beets/common";
 import { describe, expect, it } from "vitest";
+import { secondsFor } from "../src/index.js";
 
 describe("secondsFor", () => {
     it("bakes 16th swing while leaving downbeats and eighths fixed", () => {

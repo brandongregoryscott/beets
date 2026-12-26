@@ -1,85 +1,52 @@
-import { deepStrictEqual, throws } from "node:assert/strict";
+import { deepStrictEqual, equal } from "node:assert/strict";
+import { globSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { parseTurboResponse, planValidation } from "./ci-plan.mts";
-
-function turboData(...affected: string[]) {
-    const workspaces = ["@beets/api", "@beets/scripts", "@beets/web"];
-    return {
-        packages: {
-            items: workspaces.map((name) => ({
-                name,
-                tasks: {
-                    items: [
-                        { name: "test", command: "vitest run" },
-                        {
-                            name: "test:integration",
-                            command:
-                                name === "@beets/web"
-                                    ? null
-                                    : "vitest run --project integration",
-                        },
-                    ],
-                },
-            })),
-        },
-        affectedPackages: { items: affected.map((name) => ({ name })) },
-    };
-}
+import {
+    integrationWorkspaces,
+    planValidation,
+    validationScope,
+} from "./ci-plan.mts";
 
 test("a web source change selects only web checks", () => {
-    deepStrictEqual(
-        planValidation(["apps/web/src/app.ts"], turboData("@beets/web")),
-        {
-            fullRun: false,
-            checks: [{ script: "test", packages: "@beets/web" }],
-            integration: "",
-            images: [],
-        }
-    );
+    deepStrictEqual(planValidation(["apps/web/src/app.ts"], ["@beets/web"]), {
+        packages: "@beets/web",
+        integration: "",
+        images: [],
+    });
 });
 
 test("a PocketBase migration selects both integration suites and the PocketBase image", () => {
-    deepStrictEqual(
-        planValidation(["pocketbase/migrations/example.js"], turboData("//")),
-        {
-            fullRun: false,
-            checks: [],
-            integration: "@beets/api @beets/scripts",
-            images: ["pocketbase"],
-        }
-    );
+    deepStrictEqual(planValidation(["pocketbase/migrations/example.js"], []), {
+        packages: "",
+        integration: "@beets/api @beets/scripts",
+        images: ["pocketbase"],
+    });
 });
 
-test("a workflow change selects full validation", () => {
-    deepStrictEqual(planValidation([".github/workflows/ci.mts"], turboData()), {
-        fullRun: true,
-        checks: [
-            {
-                script: "test",
-                packages: "@beets/api @beets/scripts @beets/web",
-            },
-        ],
-        integration: "@beets/api @beets/scripts",
+test("a workspace manifest change rebuilds the API image", () => {
+    const { images } = planValidation(
+        ["apps/web/package.json"],
+        ["@beets/web"]
+    );
+    deepStrictEqual(images, ["api"]);
+});
+
+test("CI changes and unknown history select full validation", () => {
+    equal(validationScope([".github/workflows/ci.mts"]), "full");
+    equal(validationScope(undefined), "full");
+    equal(validationScope(["package.json"]), "workspaces");
+    equal(validationScope(["apps/web/src/app.ts"]), "affected");
+    deepStrictEqual(planValidation(undefined, ["@beets/api", "@beets/web"]), {
+        packages: "@beets/api @beets/web",
+        integration: "@beets/api",
         images: ["api", "pocketbase"],
     });
 });
 
-test("rejects a Turbo response without the nested task collection", () => {
-    const result = {
-        data: { packages: { items: [{ name: "@beets/web", tasks: {} }] } },
-    };
-    throws(
-        () => parseTurboResponse(JSON.stringify(result), false),
-        /Turbo could not plan CI: unexpected response shape/
-    );
-});
-
-test("requires affected packages when a range was queried", () => {
-    const { packages } = turboData();
-    const result = JSON.stringify({ data: { packages } });
-    deepStrictEqual(parseTurboResponse(result, false), { packages });
-    throws(
-        () => parseTurboResponse(result, true),
-        /Turbo could not plan CI: unexpected response shape/
-    );
+test("lists every workspace that has integration tests", () => {
+    const names = globSync("{apps,packages}/*/package.json")
+        .map((path) => JSON.parse(readFileSync(path, "utf8")))
+        .filter(({ scripts }) => scripts?.["test:integration"])
+        .map(({ name }) => name);
+    deepStrictEqual(names.sort(), [...integrationWorkspaces].sort());
 });

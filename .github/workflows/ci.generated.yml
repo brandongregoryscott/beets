@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      checks: '${{ steps.select.outputs.checks }}'
+      packages: '${{ steps.select.outputs.packages }}'
       integration: '${{ steps.select.outputs.integration }}'
       images: '${{ steps.select.outputs.images }}'
     steps:
@@ -99,12 +99,16 @@ jobs:
     name: '${{ matrix.script }}'
     needs:
       - plan
-    if: 'needs.plan.outputs.checks != ''[]'''
+    if: needs.plan.outputs.packages != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       matrix:
-        include: '${{ fromJSON(needs.plan.outputs.checks) }}'
+        script:
+          - lint
+          - typecheck
+          - test
+          - build
       fail-fast: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,7 +121,7 @@ jobs:
       - name: Run check
         env:
           SCRIPT: '${{ matrix.script }}'
-          PACKAGES: '${{ matrix.packages }}'
+          PACKAGES: '${{ needs.plan.outputs.packages }}'
         run: |-
           read -r -a packages <<< "$PACKAGES"
           npm run "$SCRIPT" -- "${packages[@]/#/--filter=}"
@@ -198,7 +202,7 @@ jobs:
           CHECKS: '${{ needs.checks.result }}'
           INTEGRATION: '${{ needs.integration.result }}'
           CONTAINERS: '${{ needs.containers.result }}'
-          EXPECT_CHECKS: '${{ needs.plan.outputs.checks != ''[]'' }}'
+          EXPECT_CHECKS: '${{ needs.plan.outputs.packages != '''' }}'
           EXPECT_INTEGRATION: '${{ needs.plan.outputs.integration != '''' }}'
           EXPECT_CONTAINERS: '${{ needs.plan.outputs.images != ''[]'' }}'
         run: |-

@@ -1,21 +1,38 @@
 {
     "$schema": "https://unpkg.com/knip@6/schema.json",
+    "ignoreIssues": {
+        "apps/api/src/logger.ts": ["exports"]
+    },
     "workspaces": {
         ".": {
             "entry": [
-                ".github/workflows/ci.mts!",
+                ".github/workflows/{ci,ci-plan}.mts!",
                 "pocketbase/migrations/*.js!"
             ],
-            "ignoreDependencies": ["conventional-changelog-conventionalcommits"]
+            "ignoreDependencies": [
+                "conventional-changelog-conventionalcommits"
+            ],
+            "project": [
+                "**/*.{js,mjs,mts}!",
+                "!pocketbase/test/**!",
+                "!vitest.defaults.mts!",
+                "!.github/workflows/*.test.mts!"
+            ]
+        },
+        "apps/api": {
+            "project": ["src/**/*.ts!"]
         },
         "apps/web": {
-            "ignore": ["src/generated/**"]
+            "ignore": ["src/generated/**"],
+            "project": ["src/**/*.{ts,tsx}!", "!src/test/**!"]
         },
         "packages/common": {
-            "entry": ["src/index.ts!", "src/testing/index.ts"]
+            "entry": ["src/index.ts!", "src/testing/index.ts"],
+            "project": ["src/**/*.ts!", "!src/testing/**!"]
         },
         "packages/scripts": {
-            "entry": ["src/{cli/commands,prepare-runtime}.ts!"]
+            "entry": ["src/{cli/commands,prepare-runtime}.ts!"],
+            "project": ["src/**/*.ts!", "!src/test/**!"]
         }
     }
 }
