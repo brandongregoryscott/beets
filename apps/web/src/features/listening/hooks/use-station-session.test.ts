@@ -3,32 +3,13 @@ import { act } from "react";
 import { describe, afterEach, expect, it, vi } from "vitest";
 import { StationsService } from "@/services/stations-service";
 import { StationSnapshotFactory } from "@/test/factories";
+import { players } from "@/test/mock-player";
 import { renderHook } from "@/test/render-hook";
 import { songTrack } from "@/utilities/song-track";
 import { useStationSession } from "./use-station-session";
 
-const players = vi.hoisted(
-    () =>
-        [] as {
-            addToPlaylist: ReturnType<typeof vi.fn>;
-            stop: ReturnType<typeof vi.fn>;
-        }[]
-);
-
-vi.mock("@/audio/player", () => ({
-    Player: class {
-        addToPlaylist = vi.fn();
-
-        getSnapshot = () => ({ isPlaying: false, positionSeconds: 0 });
-
-        stop = vi.fn();
-
-        subscribe = vi.fn(() => () => {});
-
-        constructor() {
-            players.push(this);
-        }
-    },
+vi.mock("@/audio/player", async () => ({
+    Player: (await import("@/test/mock-player")).MockPlayer,
 }));
 
 const cleanups: (() => Promise<void>)[] = [];

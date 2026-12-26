@@ -661,6 +661,26 @@ describe("Player", () => {
         player.stop();
     });
 
+    it("reloads a failed track on retry instead of unmuting silence", async () => {
+        const player = new Player();
+
+        mocks.load.mockRejectedValueOnce(new Error("sample unavailable"));
+        player.addToPlaylist(CompiledTrackFactory.build());
+        await player.initAtTrackTime(0, 0);
+        expect(player.getSnapshot().error?.message).toBe("sample unavailable");
+        expect(mocks.transportStartCount).toBe(0);
+
+        await player.toggle();
+
+        expect(mocks.load).toHaveBeenCalledTimes(2);
+        expect(mocks.transportStartCount).toBe(1);
+        expect(player.getSnapshot()).toMatchObject({
+            error: undefined,
+            isPlaying: true,
+        });
+        player.stop();
+    });
+
     it("ignores a late timing response after stop", async () => {
         const source = testStationSource();
         const pending = Promise.withResolvers<{
