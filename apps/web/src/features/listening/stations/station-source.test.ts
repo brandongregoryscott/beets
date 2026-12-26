@@ -1,6 +1,6 @@
+import { StationSnapshotFactory } from "@beets/common/testing";
 import { describe, afterEach, expect, it, vi } from "vitest";
 import { StationsService } from "@/services/stations-service";
-import { StationSnapshotFactory } from "@/test/factories";
 import { ApiStationSource } from "./station-source";
 
 describe("ApiStationSource", () => {

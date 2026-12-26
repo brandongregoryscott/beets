@@ -1,5 +1,5 @@
+import { SongFactory, StationSnapshotFactory } from "@beets/common/testing";
 import { describe, expect, it } from "vitest";
-import { StationSnapshotFactory } from "../../test/factories/index.js";
 import { StationClock } from "./station-clock.js";
 
 describe("StationClock", () => {
@@ -14,7 +14,17 @@ describe("StationClock", () => {
     ])(
         "resolves elapsed %i ms to playlist slot %i",
         (elapsed, index, starts, ends) => {
-            const snapshot = StationSnapshotFactory.build();
+            const first = SongFactory.build({
+                definition: { bpm: 60, layers: [], lengthBeats: 4 },
+            });
+            const second = SongFactory.build({
+                definition: { bpm: 60, layers: [], lengthBeats: 6 },
+                id: "song00000000002",
+            });
+            const snapshot = StationSnapshotFactory.build({
+                playlist: { songIds: [first.id, second.id, first.id] },
+                songs: [first, second],
+            });
             const { epochMs } = snapshot.station;
             const result = StationClock.getPosition(
                 snapshot,
@@ -52,7 +62,7 @@ describe("StationClock", () => {
         snapshot.songs[0].definition.bpm = 91;
 
         const start = snapshot.station.epochMs;
-        const duration = ((4 * 60) / 91) * 1000;
+        const duration = ((8 * 60) / 91) * 1000;
 
         expect(
             StationClock.getPosition(snapshot, start).position?.endsAtMs

@@ -1,12 +1,12 @@
-import { SampleFactory } from "@beets/common/testing";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AudioEngine } from "@/audio/audio-engine";
 import {
-    CompiledTrackFactory,
+    SampleFactory,
     SongEventFactory,
     SongFactory,
     SongLayerFactory,
-} from "@/test/factories";
+} from "@beets/common/testing";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AudioEngine } from "@/audio/audio-engine";
+import { CompiledTrackFactory } from "@/test/factories";
 import { songTrack } from "@/utilities/song-track";
 
 type ConstructorOptions = { gain?: number };

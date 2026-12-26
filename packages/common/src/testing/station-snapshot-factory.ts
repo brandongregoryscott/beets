@@ -5,34 +5,25 @@ import { PlaylistFactory } from "./playlist-factory.js";
 import { SongFactory } from "./song-factory.js";
 import { StationFactory } from "./station-factory.js";
 
-type SnapshotTransient = { repeatFirstSong?: boolean };
+const StationSnapshotFactory = Factory.define<StationSnapshot>(
+    ({ associations, params }) => {
+        const songs = associations.songs ??
+            params.songs ?? [SongFactory.build({ definition: { layers: [] } })];
+        const playlist =
+            associations.playlist ??
+            PlaylistFactory.build({
+                ...params.playlist,
+                songIds: params.playlist?.songIds ?? songs.map(({ id }) => id),
+            });
 
-const StationSnapshotFactory = Factory.define<
-    StationSnapshot,
-    SnapshotTransient
->(({ associations, params, transientParams }) => {
-    const songs = associations.songs ??
-        params.songs ?? [SongFactory.build({ definition: { layers: [] } })];
-    const songIds = songs.map(({ id }) => id);
-    const [firstSongId] = songIds;
-    const playlist =
-        associations.playlist ??
-        PlaylistFactory.build({
-            ...params.playlist,
-            songIds:
-                params.playlist?.songIds ??
-                (transientParams.repeatFirstSong === true && firstSongId != null
-                    ? [...songIds, firstSongId]
-                    : songIds),
-        });
-
-    return {
-        playlist,
-        samples: [],
-        songs,
-        station: StationFactory.build({ playlistId: playlist.id }),
-    };
-})
+        return {
+            playlist,
+            samples: [],
+            songs,
+            station: StationFactory.build({ playlistId: playlist.id }),
+        };
+    }
+)
     .afterBuild((snapshot) => {
         // Fishery has applied the final playlist and songs by this point.
         const songsById = new Map(

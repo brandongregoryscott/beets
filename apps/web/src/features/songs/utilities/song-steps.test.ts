@@ -1,14 +1,14 @@
-import { describe, expect, it } from "vitest";
 import {
     SongEventFactory,
     SongFactory,
     SongLayerFactory,
-} from "@/test/factories";
+} from "@beets/common/testing";
+import { describe, expect, it } from "vitest";
 import { SongSteps } from "./song-steps";
 
 describe("SongSteps", () => {
     it("builds each visible pattern with the same rounding as step selection", () => {
-        const event = SongEventFactory.build();
+        const event = SongEventFactory.build({ atBeat: 0.02 });
         const snare = SongEventFactory.build({
             atBeat: 4.25,
             id: "snare",
@@ -43,7 +43,10 @@ describe("SongSteps", () => {
             definition: {
                 layers: [
                     SongLayerFactory.build({
-                        events: [SongEventFactory.build(), later],
+                        events: [
+                            SongEventFactory.build({ atBeat: 0.02 }),
+                            later,
+                        ],
                     }),
                 ],
             },
@@ -68,6 +71,7 @@ describe("SongSteps", () => {
                     SongLayerFactory.build({
                         events: [
                             SongEventFactory.build({
+                                atBeat: 0.02,
                                 durationSeconds: 0.15,
                                 offsetSeconds: 0.2,
                                 playbackRate: 0.8,

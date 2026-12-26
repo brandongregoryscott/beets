@@ -1,8 +1,7 @@
 import { compileTrack } from "@beets/common";
-import { SampleFactory } from "@beets/common/testing";
+import { SampleFactory, SongFactory } from "@beets/common/testing";
 import { describe, afterEach, expect, it } from "vitest";
 import { config } from "@/config";
-import { SongFactory } from "@/test/factories";
 import { songTrack } from "./song-track";
 
 const originalOrigin = config.API_URL;

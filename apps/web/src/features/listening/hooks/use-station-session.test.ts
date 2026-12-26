@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
+import { StationSnapshotFactory } from "@beets/common/testing";
 import { act } from "react";
 import { describe, afterEach, expect, it, vi } from "vitest";
 import { StationsService } from "@/services/stations-service";
-import { StationSnapshotFactory } from "@/test/factories";
 import { players } from "@/test/mock-player";
 import { renderHook } from "@/test/render-hook";
 import { songTrack } from "@/utilities/song-track";

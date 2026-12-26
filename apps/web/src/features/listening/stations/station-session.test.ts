@@ -1,9 +1,12 @@
-import { SampleFactory } from "@beets/common/testing";
+import {
+    SampleFactory,
+    SongFactory,
+    StationSnapshotFactory,
+} from "@beets/common/testing";
 import { describe, afterEach, expect, it, vi } from "vitest";
 import { SamplesService } from "@/services/samples-service";
 import { SongsService } from "@/services/songs-service";
 import { StationsService } from "@/services/stations-service";
-import { SongFactory, StationSnapshotFactory } from "@/test/factories";
 import { players } from "@/test/mock-player";
 import { songTrack } from "@/utilities/song-track";
 import { StationSession } from "./station-session";
@@ -54,7 +57,10 @@ describe("StationSession", () => {
     });
 
     it("loads database Songs and supplies API timing to its Player", async () => {
-        const snapshot = StationSnapshotFactory.build();
+        const snapshot = StationSnapshotFactory.build({
+            samples: [SampleFactory.build()],
+            songs: [SongFactory.build()],
+        });
 
         vi.spyOn(StationsService, "load").mockResolvedValue(snapshot);
 
