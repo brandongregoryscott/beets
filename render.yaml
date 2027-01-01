@@ -11,7 +11,7 @@ services:
           - beets.studio
       envVars:
           - key: VITE_API_URL
-            value: https://bscott-beets-api.tuns.sh
+            value: https://beets-api.brandonscott.me
       routes:
           - type: rewrite
             source: /*

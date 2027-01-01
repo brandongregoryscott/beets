@@ -51,7 +51,7 @@ services:
         image: tuns-tunnel:latest # built locally on the deployment host
         pull_policy: never
         environment:
-            TUNS_NAME: beets-api
+            TUNS_NAME: beets-api.brandonscott.me
             TARGET_HOST: api
             TARGET_PORT: "5657"
         depends_on:
